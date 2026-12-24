@@ -2,6 +2,13 @@
 
 Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete, com fechamento por quinzena (dia 1 a 15 e dia 16 ao fim do mês). Funciona sem internet depois de aberto uma vez.
 
+- **Lançar:** viagens, diesel, despesas e fretes. O tipo da despesa é marcado pelo que a pessoa escreve.
+- **Fechamento:** soma da quinzena, pontos para conferir, texto para WhatsApp e cópia de segurança ao fechar.
+- **Avisos:** contas a pagar (com parcelas), fretes a receber e manutenção por km.
+- **Ano:** resultado por quinzena, lucro por destino e planilha Excel.
+
+Regras que valem lembrar: uma conta só entra nas despesas quando é marcada como paga; o frete conta na quinzena da viagem, mesmo que o dinheiro venha depois; o lucro por destino é estimado, dividindo o gasto da quinzena pelos km de cada viagem.
+
 Os lançamentos ficam só no aparelho de quem usa. Nada é enviado para este repositório nem para outro servidor.
 
 ## Instalar no celular
@@ -25,7 +32,7 @@ Com o site ligado em Settings > Pages, abra o endereço no celular:
 ## Publicar uma mudança
 
 1. Altere os arquivos.
-2. Em `sw.js`, aumente o número da versão (`relatorio-v2` vira `relatorio-v3`). Sem isso, o celular continua na versão antiga.
+2. Em `sw.js`, aumente o número da versão (`relatorio-v3` vira `relatorio-v4`). Sem isso, o celular continua na versão antiga.
 3. Envie para a branch `main`. O celular baixa a versão nova ao abrir com internet e a mostra na abertura seguinte.
 
 Ao mudar o formato dos dados, mantenha a leitura do que já está gravado no aparelho. Os dados ficam presos ao endereço do site: se ele mudar, é preciso salvar a cópia de segurança antes e trazê-la depois.

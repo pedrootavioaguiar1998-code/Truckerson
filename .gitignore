@@ -4,4 +4,5 @@
 *.csv
 historico*.json
 Copia*.json
+Copia*.txt
 node_modules/

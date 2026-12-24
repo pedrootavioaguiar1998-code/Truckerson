@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Truckerson</title>
-<meta name="claude:search" content="Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete. A pessoa lança cada item e a página soma tudo por quinzena, calcula a média de km por litro e o resultado, e gera a planilha do ano em Excel. Faixa amarela com um caminhão andando na estrada da quinzena. Também: relatório de viagem, controle de frete, diário de bordo, fechamento quinzenal.">
+<meta name="claude:search" content="Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete. A pessoa lança cada item e a página soma tudo por quinzena, calcula a média de km por litro e o resultado, e gera a planilha do ano em Excel. Avisa de contas a vencer, fretes a receber e manutenção por km. Faixa amarela com um caminhão andando na estrada da quinzena. Também: relatório de viagem, controle de frete, diário de bordo, fechamento quinzenal.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffc400">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Truckerson">
@@ -45,8 +45,8 @@ h1{font:700 21px/1.1 var(--cond)}
 .pista .in{display:flex;justify-content:space-between;align-items:end;height:100%;padding-bottom:9px;font:600 15px/1 Barlow,sans-serif}
 
 nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:0 var(--gr) env(safe-area-inset-bottom,0px) var(--gl)}
-nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr)}
-nav button{height:68px;border:0;background:none;color:var(--dim);font-weight:600;font-size:15px;display:grid;place-items:center;align-content:center;gap:3px;border-top:4px solid transparent}
+nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{position:relative;padding:0;height:68px;border:0;background:none;color:var(--dim);font-weight:600;font-size:15px;display:grid;place-items:center;align-content:center;gap:3px;border-top:4px solid transparent}
 nav button[aria-current=page]{color:var(--ink);border-color:var(--y)}nav svg{width:26px;height:26px}
 svg.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -61,6 +61,7 @@ svg.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-
 .neg{color:var(--red)!important}
 .aviso{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:18px}
 .aviso p+p,.aviso li+li{margin-top:7px}.aviso ul{margin:6px 0 0;padding-left:20px}.aviso .bt{margin-top:12px}
+.tira{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;border:0;text-align:left;min-height:56px;padding:10px 16px;line-height:1.25}.tira span{flex:none;text-decoration:underline;text-underline-offset:3px}
 .am{background:var(--y);color:var(--k)}.am .bt{background:var(--k);color:#fff}
 
 .dia{font-weight:600;color:var(--dim);font-size:16px;padding:16px 0 4px}
@@ -82,6 +83,14 @@ dl .t{border-top:1px solid var(--line)}.t dt{color:var(--ink);font-weight:600}.t
 .bt{display:flex;align-items:center;justify-content:center;min-height:56px;padding:10px 18px;border:2px solid var(--ink);border-radius:14px;background:none;color:var(--ink);font-weight:600;font-size:18px;line-height:1.2;text-decoration:none;text-align:center;width:100%}
 .bt.p{background:var(--btn);border-color:var(--btn);color:var(--btnink)}.bt.l{border-color:transparent;text-decoration:underline;text-underline-offset:4px}.bt:disabled{opacity:.5}
 
+nav i{position:absolute;top:5px;left:calc(50% + 5px);min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#b81218;color:#fff;font:600 14px/21px Barlow,sans-serif;text-align:center}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:26px;border-bottom:2px solid var(--ink);padding-bottom:8px}.sec h2{margin:0}
+.sec button,.pen>button:last-child{min-height:46px;padding:0 16px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:600;font-size:17px;flex:none}
+.pen{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.pen>button:first-child{border:0;background:none;text-align:left;padding:0;min-height:48px}.pen b{display:block;line-height:1.2;overflow-wrap:anywhere}.pen small{display:block;font-size:16px;color:var(--dim);line-height:1.35}.pen small.neg{font-weight:600}
+.uso{height:8px;border-radius:4px;background:var(--line);margin-top:7px;overflow:hidden}.uso i{display:block;height:100%;background:var(--ink)}.uso i.n{background:var(--red)}
+.nota{color:var(--dim);font-size:16px;margin-top:10px}
+.ds{padding:11px 0;border-bottom:1px solid var(--line)}.ds p{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.ds em{font:600 21px/1.1 var(--cond);white-space:nowrap}.ds small{font-size:16px;color:var(--dim);display:block}.ds .tr.n{background:var(--red)}
 .anos{display:flex;gap:8px;margin-top:18px;overflow-x:auto;padding:3px}.anos button{flex:none;min-height:48px;padding:0 20px;border:2px solid var(--line);border-radius:12px;background:none;font:700 22px/1 var(--cond)}.anos [aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnink)}
 .qz{display:grid;grid-template-columns:74px 1fr auto;gap:12px;align-items:center;width:100%;min-height:56px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:6px 0}
 .qz b{font:700 21px/1 var(--cond)}.qz em{font:600 20px/1.1 var(--cond);min-width:96px;text-align:right}
@@ -142,11 +151,12 @@ fieldset{border:0;padding:0;margin:0}
 <nav aria-label="Partes do aplicativo"><div>
   <button data-aba="lancar"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Lançar</button>
   <button data-aba="fechamento"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Fechamento</button>
+  <button data-aba="avisos"><svg class="ic" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.500 7-2.500 7h17S18 15 18 9zM10 20a2.200 2.200 0 0 0 4 0"/></svg>Avisos<i id="bd" hidden></i></button>
   <button data-aba="ano"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg>Ano</button>
 </div></nav>
 <dialog id="dlg" aria-labelledby="dlg-t"></dialog>
 <div id="toast" role="status" hidden></div>
-<input type="file" id="arq" accept=".json,application/json" hidden aria-label="Arquivo da cópia de segurança">
+<input type="file" id="arq" accept=".txt,.json,text/plain,application/json" hidden aria-label="Arquivo da cópia de segurança">
 <script src="calc.js"></script>
 <script src="xlsx.js"></script>
 <script src="app.js"></script>

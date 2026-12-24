@@ -20,9 +20,11 @@
     if (v === null || v === undefined || v === '') return `<c r="${ref}" s="${s}"/>`;
     return typeof v === 'number' ? `<c r="${ref}" s="${s}"><v>${v}</v></c>` : `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   };
-  const folha = (linhas, cols, extra) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${extra.congela}" topLeftCell="A${extra.congela + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${linhas.map(([r, cs, h]) => `<row r="${r}"${h ? ` ht="${h}" customHeight="1"` : ''}>${cs.join('')}</row>`).join('')}</sheetData>${extra.junta ? `<mergeCells count="${extra.junta.length}">${extra.junta.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="${extra.alt ?? 1}"/></worksheet>`;
+  const folha = (linhas, cols, extra) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${extra.congela}" topLeftCell="A${extra.congela + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${extra.esconde === i + 1 ? ' hidden="1"' : ''}/>`).join('')}</cols><sheetData>${linhas.map(([r, cs, h]) => `<row r="${r}"${h ? ` ht="${h}" customHeight="1"` : ''}>${cs.join('')}</row>`).join('')}</sheetData>${extra.junta ? `<mergeCells count="${extra.junta.length}">${extra.junta.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="${extra.alt ?? 1}"/></worksheet>`;
 
+  // A coluna Q (FAT/DVD) saiu do aplicativo. Fica escondida, e só aparece no ano que tem valor antigo nela.
   function semestre(ano, meio, porQ, st, cfg, rot) {
+    const temFat = Object.entries(porQ).some(([q, l]) => q.startsWith(ano + '-') && C.calc(l).dFat > 0);
     const L = [], tit = st.s(2, 0, 0, 'g', 'center'), grp = st.s(3, 2, 1, 'g', 'center'), cab = st.s(1, 3, 1, 'g', 'center');
     const tx = st.s(0, 0, 1, 'g', 'left'), ce = st.s(0, 0, 1, 'g', 'center');
     const S = { km: st.s(0, 0, 1, 'km', 'right'), KM: st.s(1, 0, 1, 'km', 'right'), d2: st.s(0, 0, 1, 'd2', 'right'), D2: st.s(1, 0, 1, 'd2', 'right'), d3: st.s(0, 0, 1, 'd3', 'right'), m: st.s(0, 0, 1, 'moeda', 'right'), M: st.s(1, 0, 1, 'moeda', 'right') };
@@ -52,7 +54,7 @@
     const linha = [cel('B' + r, cab, 'TOTAL')];
     for (const c of 'CDEFHIJKLMOPQRSUV') linha.push(c === 'K' ? cel('K' + r, S.D2, tot.litros ? kmT / tot.litros : '', `IFERROR(F${r}/H${r},"")`) : T[c] ? cel(c + r, S[T[c][0]], T[c][1], `SUM(${c}6:${c}${fim})`) : cel(c + r, cab, null));
     L.push([r, linha, 20]);
-    return folha(L, [1.3, 24, 14.5, 11, 11, 10, 1, 11.5, 11, 17, 9.5, 12.5, 12.5, 1, 12.5, 12.5, 12.5, 12.5, 18, 1, 18, 18], { congela: 5, junta: ['B1:V2', 'B4:F4', 'H4:M4', 'O4:S4', 'U4:V4'] });
+    return folha(L, [1.3, 24, 14.5, 11, 11, 10, 1, 11.5, 11, 17, 9.5, 12.5, 12.5, 1, 12.5, 12.5, 12.5, 12.5, 18, 1, 18, 18], { congela: 5, esconde: temFat ? 0 : 17, junta: ['B1:V2', 'B4:F4', 'H4:M4', 'O4:S4', 'U4:V4'] });
   }
 
   function lancamentos(ano, l, st) {

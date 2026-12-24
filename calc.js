@@ -36,6 +36,48 @@
     return Number.isFinite(n) ? n : null;
   }
 
+  // ---------- contas, fretes a receber, manutenção e lucro por destino ----------
+  const valFrete = x => x.t === 'frete' ? x.valor : x.frete;
+  const utc = d => { const [y, m, x] = d.split('-').map(Number); return Date.UTC(y, m - 1, x); };
+  const dias = (de, ate) => Math.round((utc(ate) - utc(de)) / 864e5);
+  function maisMeses(data, k) { // 31/01 + 1 mês = 28/02
+    const [y, m, d] = data.split('-').map(Number), i = y * 12 + m - 1 + k, yy = Math.floor(i / 12), mm = i % 12 + 1;
+    return `${yy}-${p2(mm)}-${p2(Math.min(d, new Date(yy, mm, 0).getDate()))}`;
+  }
+  // Uma parcela está paga quando existe uma despesa ligada a ela: apagou a despesa, a conta volta a ficar em aberto.
+  function parcelas(contas, lanc) {
+    const pagas = new Set(lanc.filter(x => x.conta).map(x => x.conta + '#' + (x.parc || 1)));
+    return contas.flatMap(c => Array.from({ length: c.n || 1 }, (_, i) => ({ c, k: i + 1, n: c.n || 1, venc: maisMeses(c.venc, i), paga: pagas.has(c.id + '#' + (i + 1)) })));
+  }
+  // O que mostrar: vencidas, as dos próximos 35 dias e, para cada conta sem nenhuma dessas, a próxima.
+  function aPagar(contas, lanc, hoje) {
+    const p = parcelas(contas, lanc).filter(x => !x.paga).map(x => ({ ...x, dias: dias(hoje, x.venc) })), tem = new Set(), sai = [];
+    for (const x of p.sort((a, b) => a.dias - b.dias)) if (x.dias <= 35 || !tem.has(x.c.id)) { tem.add(x.c.id); sai.push(x); }
+    return sai;
+  }
+  const aReceber = lanc => lanc.filter(x => x.rec === false && valFrete(x) > 0).sort((a, b) => a.data < b.data ? -1 : 1);
+  function manut(m, km) { // nivel: 0 em dia, 1 chegando, 2 passou
+    const falta = m.ultimo + m.cada - Math.max(km || 0, m.ultimo), avisa = Math.min(2000, Math.max(300, m.cada * .1));
+    return { falta, nivel: falta <= 0 ? 2 : falta <= avisa ? 1 : 0, uso: Math.min(1, (m.cada - falta) / m.cada) };
+  }
+  // Lucro estimado: frete menos a parte da viagem no gasto da quinzena, dividido pelos km.
+  function porDestino(lanc) {
+    const g = {}, d = new Map(), fora = { semFrete: 0, semGasto: 0 };
+    for (const x of lanc) (g[qDe(x.data)] ||= []).push(x);
+    for (const l of Object.values(g)) {
+      const o = calc(l), custoKm = o.km ? o.total / o.km : 0;
+      for (const x of l) {
+        if (x.t !== 'viagem' || !(x.fim > x.ini)) continue;
+        if (!(x.frete > 0)) { fora.semFrete++; continue; }
+        if (!o.total) { fora.semGasto++; continue; }
+        const k = liso(x.destino).trim(), a = d.get(k) || { nome: x.destino.trim(), n: 0, km: 0, frete: 0, custo: 0 }, km = x.fim - x.ini;
+        a.n++; a.km += km; a.frete += x.frete; a.custo += km * custoKm; d.set(k, a);
+      }
+    }
+    const l = [...d.values()].map(a => ({ ...a, lucro: r2(a.frete - a.custo), porKm: (a.frete - a.custo) / a.km })).sort((a, b) => b.porKm - a.porKm);
+    return { l, ...fora };
+  }
+
   // Soma os lançamentos de uma quinzena. "resumo" é a quinzena digitada pelos totais, como na planilha.
   function calc(l) {
     const de = t => l.filter(x => x.t === t), V = de('viagem'), C = de('comb'), D = de('desp'), F = de('frete'), R = de('resumo');
@@ -54,6 +96,7 @@
       semFrete: V.filter(x => !(x.frete > 0)).length, freteAvulso: F.length > 0,
       rot: R.map(x => x.rot).find(Boolean) || null, temResumo: R.length > 0
     };
+    o.receber = r2(soma(l.filter(x => x.rec === false), valFrete));
     const vistos = new Set();
     o.destinos = [...V, ...R].map(x => (x.destino || '').trim()).filter(d => d && !vistos.has(d.toLowerCase()) && vistos.add(d.toLowerCase()));
     o.preco = o.litros ? o.comb / o.litros : null;
@@ -96,9 +139,12 @@
     if (o.km) L.push(`Km: ${n0(o.kmIni)} a ${n0(o.kmFim)} = ${n0(o.km)} km`);
     if (o.litros) L.push(`Diesel: ${nd(o.litros, 2)} L × R$ ${nd(o.preco, 3)}${o.media ? ` (média ${nd(o.media, 2)} km/l)` : ''}`);
     const [ra, rc, rf] = o.rot || ['à vista', 'cartão', 'FAT/DVD'];
-    L.push(`Diesel ${ra}: ${rs(o.cAv)}`, `Diesel ${rc}: ${rs(o.cCt)}`, `Despesas à vista: ${rs(o.dAv)}`, `Despesas cartão: ${rs(o.dCt)}`, `Despesas ${rf}: ${rs(o.dFat)}`, '');
+    L.push(`Diesel ${ra}: ${rs(o.cAv)}`, `Diesel ${rc}: ${rs(o.cCt)}`, `Despesas à vista: ${rs(o.dAv)}`, `Despesas cartão: ${rs(o.dCt)}`);
+    if (o.dFat) L.push(`Despesas ${rf}: ${rs(o.dFat)}`); // só nas quinzenas antigas
+    L.push('');
     L.push(`Despesa total: ${rs(o.total)}`, o.temFrete ? `Frete: ${rs(o.frete)}` : 'Frete: falta lançar');
     if (o.temFrete) L.push(`*Resultado: ${rs(o.resultado)}*`);
+    if (o.receber) L.push(`Frete ainda a receber: ${rs(o.receber)}`);
     return L.join('\n');
   }
 
@@ -123,5 +169,5 @@
     return null;
   }
 
-  g.Calc = { qDe, qInfo, qAnda, num, calc, confere, texto, classifica, CATS: Object.keys(CATS), n0, nd, rs, r2, MES, MESL };
+  g.Calc = { dias, maisMeses, parcelas, aPagar, aReceber, valFrete, manut, porDestino, qDe, qInfo, qAnda, num, calc, confere, texto, classifica, CATS: Object.keys(CATS), n0, nd, rs, r2, MES, MESL };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -2,10 +2,12 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Relatório de viagem</title>
-<meta name="claude:search" content="Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete. A pessoa lança cada item e a página soma tudo por quinzena, calcula a média de km por litro e o resultado, e gera a planilha do ano em Excel. Faixa amarela com um caminhão andando na estrada da quinzena. Também: controle de frete, diário de bordo, fechamento quinzenal.">
+<title>Truckerson</title>
+<meta name="claude:search" content="Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete. A pessoa lança cada item e a página soma tudo por quinzena, calcula a média de km por litro e o resultado, e gera a planilha do ano em Excel. Faixa amarela com um caminhão andando na estrada da quinzena. Também: relatório de viagem, controle de frete, diário de bordo, fechamento quinzenal.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffc400">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Truckerson">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 @font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
@@ -113,7 +115,7 @@ fieldset{border:0;padding:0;margin:0}
 <div id="rede" role="status" hidden></div>
 <header>
   <div class="in">
-    <div class="topo"><h1>Relatório de viagem</h1><div class="odo" id="odo" hidden></div></div>
+    <div class="topo"><h1>Truckerson</h1><div class="odo" id="odo" hidden></div></div>
     <div class="q">
       <button id="q-ant" aria-label="Quinzena anterior"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div aria-live="polite"><strong id="q-per"></strong><span id="q-nome"></span></div>

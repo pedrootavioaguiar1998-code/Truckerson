@@ -1,4 +1,4 @@
-# Relatório de viagem
+# Truckerson
 
 Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete, com fechamento por quinzena (dia 1 a 15 e dia 16 ao fim do mês). Funciona sem internet depois de aberto uma vez.
 
@@ -25,7 +25,7 @@ Com o site ligado em Settings > Pages, abra o endereço no celular:
 ## Publicar uma mudança
 
 1. Altere os arquivos.
-2. Em `sw.js`, aumente o número da versão (`relatorio-v1` vira `relatorio-v2`). Sem isso, o celular continua na versão antiga.
+2. Em `sw.js`, aumente o número da versão (`relatorio-v2` vira `relatorio-v3`). Sem isso, o celular continua na versão antiga.
 3. Envie para a branch `main`. O celular baixa a versão nova ao abrir com internet e a mostra na abertura seguinte.
 
 Ao mudar o formato dos dados, mantenha a leitura do que já está gravado no aparelho. Os dados ficam presos ao endereço do site: se ele mudar, é preciso salvar a cópia de segurança antes e trazê-la depois.

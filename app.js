@@ -327,7 +327,7 @@ $('#arq').addEventListener('change', async e => {
     const d = JSON.parse(await f.text()); if (d.app !== CHAVE) throw 0;
     trazer = { l: d.lanc.map(limpa).filter(Boolean), q: Object.entries(d.quinz || {}).filter(([k, v]) => /^20\d\d-\d\d-[12]$/.test(k) && v?.fechada), cfg: d.cfg };
     pergunta('Trazer cópia de segurança', `O arquivo tem ${trazer.l.length} lançamentos. Eles entram junto com os que já estão aqui; os repetidos são trocados pelos do arquivo.`, 'Trazer', 'trazJa');
-  } catch { toast('Esse arquivo não é uma cópia do Relatório de viagem.'); }
+  } catch { toast('Esse arquivo não é uma cópia do Truckerson.'); }
 });
 function pergunta(t, p, b, ac) { U.form = null; const d = $('#dlg'); d.innerHTML = `<div class="cx"><div class="dt"><h2 id="dlg-t">${esc(t)}</h2></div><p style="margin-top:12px">${esc(p)}</p><div class="bts"><button class="bt p" data-ac="${ac}">${esc(b)}</button><button class="bt" data-ac="sai">Cancelar</button></div></div>`; if (!d.open) d.showModal(); }
 
@@ -342,7 +342,7 @@ const AC = {
   async reabre() { if (await grava('quinz', U.q, null)) toast('Quinzena reaberta.'); },
   async copia() { try { await navigator.clipboard.writeText(C.texto(U.q, C.calc(daQ(U.q)), S.cfg)); toast('Copiado. É só colar na conversa.'); } catch { toast('Este celular não deixou copiar.'); } },
   excel(b) { const a = +b.dataset.ano; entrega(`Relatorio de viagem ${a}.xlsx`, Planilha.planilha(a, lista(), S.cfg), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
-  copiaSeg() { entrega(`Copia relatorio de viagem ${hoje()}.json`, JSON.stringify({ app: CHAVE, v: 1, lanc: lista(), quinz: Object.fromEntries(S.quinz), cfg: S.cfg }), 'application/json'); },
+  copiaSeg() { entrega(`Copia Truckerson ${hoje()}.json`, JSON.stringify({ app: CHAVE, v: 1, lanc: lista(), quinz: Object.fromEntries(S.quinz), cfg: S.cfg }), 'application/json'); },
   restaura() { $('#arq').click(); },
   async trazJa() {
     const t = trazer; $('#dlg').close(); if (!t) return; trazer = null; let n = 0;
@@ -389,7 +389,6 @@ async function inicia(d) {
     loja = lojaLocal();
     try { await loja.abre(); } catch { S.erro = 'O navegador não deixou guardar dados. Saia da janela anônima e abra de novo.'; }
     desenha();
-    const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.json'; document.head.append(m);
     navigator.serviceWorker?.register('sw.js').catch(() => {});
   }
   if (d?.form) { const volta = () => { if (!S.pronto) return setTimeout(volta, 200); if (U.form) return; const x = d.form.id ? S.lanc.get(d.form.id) : null; if (d.form.id && !x) return; const q = U.q; U.q = d.form.q; abreForm(d.form.tipo, x, d.form); U.q = q; }; volta(); }

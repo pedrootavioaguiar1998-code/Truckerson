@@ -103,7 +103,9 @@ nav i{position:absolute;top:5px;left:calc(50% + 5px);min-width:21px;height:21px;
 .qz small{display:block;font:400 14px/1.2 Barlow,sans-serif;color:var(--dim)}
 .cp label{display:block;font-weight:600;margin-bottom:5px}.cp{margin-top:16px}
 .cp input{width:100%;height:56px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;font-size:21px;font-weight:600}
-.cp input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%}.cp input::-webkit-date-and-time-value{text-align:left}
+/* No iPhone o campo de data soma margem e borda por fora da largura e vaza da tela. Por isso elas ficam na caixa em volta. */
+.cp .cxd{height:56px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;overflow:hidden}.cp .cxd:focus-within{border-color:var(--ink)}
+.cp .cxd input{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;height:52px;margin:0;padding:0;border:0;border-radius:0;background:none}.cp input::-webkit-date-and-time-value{text-align:left}
 .cp input:focus{border-color:var(--ink);outline:0}.cp input::placeholder{font-weight:400;color:var(--dim);opacity:.8}
 .cp small{display:block;color:var(--dim);font-size:16px;margin-top:4px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}

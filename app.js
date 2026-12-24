@@ -234,7 +234,7 @@ function desenha() {
 const vai = (aba, q) => { U.aba = aba; if (q) { U.q = q; U.ano = +q.slice(0, 4); } desenha(); $('#rol').scrollTop = 0; };
 
 // ---------- formulários ----------
-const cp = (id, rot, o = {}) => `<div class="cp"><label for="f-${id}">${rot}</label><input id="f-${id}" name="${id}" autocomplete="off" ${o.data ? 'type="date"' : `type="text" inputmode="${o.txt ? 'text' : 'decimal'}"`} ${o.txt ? 'autocapitalize="sentences"' : ''} ${o.ph ? `placeholder="${o.ph}"` : ''} ${o.list ? `list="${o.list}"` : ''}>${o.dica ? `<small id="d-${id}">${o.dica}</small>` : ''}</div>`;
+const cp = (id, rot, o = {}) => `<div class="cp"><label for="f-${id}">${rot}</label>${o.data ? '<div class="cxd">' : ''}<input id="f-${id}" name="${id}" autocomplete="off" ${o.data ? 'type="date"' : `type="text" inputmode="${o.txt ? 'text' : 'decimal'}"`} ${o.txt ? 'autocapitalize="sentences"' : ''} ${o.ph ? `placeholder="${o.ph}"` : ''} ${o.list ? `list="${o.list}"` : ''}>${o.data ? '</div>' : ''}${o.dica ? `<small id="d-${id}">${o.dica}</small>` : ''}</div>`;
 const seg = (nome, rot, ops) => `<div class="cp"><label id="l-${nome}">${rot}</label><div class="${ops.length > 4 ? 'chips' : 'seg'}" role="group" aria-labelledby="l-${nome}">${ops.map(([v, t]) => `<button type="button" data-op="${nome}" data-v="${esc(v)}">${esc(t)}</button>`).join('')}</div></div>`;
 const AVCT = [['av', 'À vista'], ['ct', 'Cartão']], REC = `<div id="g-rec">${seg('rec', 'Já recebeu este frete?', [['s', 'Já recebi'], ['n', 'Ainda não']])}</div>`;
 const REVISOES = ['Troca de óleo', 'Filtro de diesel', 'Filtro de ar', 'Pneus', 'Freios', 'Engraxar', 'Revisão'];
@@ -533,7 +533,14 @@ async function inicia(d) {
     loja = lojaLocal();
     try { await loja.abre(); } catch { S.erro = 'O navegador não deixou guardar dados. Saia da janela anônima e abra de novo.'; }
     desenha();
-    navigator.serviceWorker?.register('sw.js').catch(() => {});
+    const sw = navigator.serviceWorker;
+    if (sw) { // versão nova entra já na primeira abertura; com formulário aberto, espera ele voltar ao aplicativo
+      const tinha = !!sw.controller; let nova = false;
+      const entra = () => { if (nova && !$('#dlg').open) { nova = false; location.reload(); } };
+      sw.addEventListener('controllerchange', () => { nova = tinha; entra(); });
+      document.addEventListener('visibilitychange', entra);
+      sw.register('sw.js').then(r => tinha && r.update()).catch(() => {}); // procura versão nova na hora
+    }
   }
   if (d?.form) { const volta = () => { if (!S.pronto) return setTimeout(volta, 200); if (U.form) return; const x = d.form.id ? S[colDe(d.form.tipo)].get(d.form.id) : null; if (d.form.id && !x) return; const q = U.q; U.q = d.form.q; abreForm(d.form.tipo, x, d.form, d.form.ref); U.q = q; }; volta(); }
 }

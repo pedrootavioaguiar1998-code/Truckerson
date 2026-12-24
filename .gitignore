@@ -1,0 +1,7 @@
+# Este repositório é público: nenhum dado de viagem, frete ou despesa entra aqui.
+*.xlsx
+*.xls
+*.csv
+historico*.json
+Copia*.json
+node_modules/

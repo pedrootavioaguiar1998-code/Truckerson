@@ -231,7 +231,7 @@ function desenha() {
   t.innerHTML = { lancar: telaLancar, fechamento: telaFechamento, avisos: telaAvisos, ano: telaAno }[U.aba]();
   if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
 }
-const vai = (aba, q) => { U.aba = aba; if (q) { U.q = q; U.ano = +q.slice(0, 4); } desenha(); scrollTo(0, 0); };
+const vai = (aba, q) => { U.aba = aba; if (q) { U.q = q; U.ano = +q.slice(0, 4); } desenha(); $('#rol').scrollTop = 0; };
 
 // ---------- formulários ----------
 const cp = (id, rot, o = {}) => `<div class="cp"><label for="f-${id}">${rot}</label><input id="f-${id}" name="${id}" autocomplete="off" ${o.data ? 'type="date"' : `type="text" inputmode="${o.txt ? 'text' : 'decimal'}"`} ${o.txt ? 'autocapitalize="sentences"' : ''} ${o.ph ? `placeholder="${o.ph}"` : ''} ${o.list ? `list="${o.list}"` : ''}>${o.dica ? `<small id="d-${id}">${o.dica}</small>` : ''}</div>`;
@@ -288,7 +288,8 @@ function abreForm(tipo, x, guardado, ref) {
   marca(); viva();
   if (!d.open) d.showModal();
   d.scrollTop = 0;
-  if (!x && !guardado) el({ viagem: 'destino', resumo: 'destino', cfg: 'nome', manut: 'nome', conta: 'desc', comb: 'litros', feito: 'km', pagar: '' }[tipo] ?? 'valor')?.focus();
+  // No celular não abre o teclado sozinho: a tela pularia antes de ele ver o formulário.
+  if (!x && !guardado && !matchMedia('(pointer:coarse)').matches) el({ viagem: 'destino', resumo: 'destino', cfg: 'nome', manut: 'nome', conta: 'desc', comb: 'litros', feito: 'km', pagar: '' }[tipo] ?? 'valor')?.focus();
 }
 const marca = () => $$('#dlg [data-op]').forEach(b => b.setAttribute('aria-pressed', U.form.op[b.dataset.op] === b.dataset.v));
 function erro(t, campo) { const e = $('#erro'); e.hidden = !t; e.textContent = t || ''; if (t) { campo && el(campo)?.focus(); e.scrollIntoView({ block: 'nearest' }); } }
@@ -498,6 +499,22 @@ document.addEventListener('click', e => {
   else if (d.ac) AC[d.ac]?.(b);
 });
 addEventListener('resize', topo);
+
+// ---------- tela travada ----------
+// O Safari do iPhone ignora o "sem zoom" do viewport; estes eventos barram a pinça nele.
+for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+// No iPhone o teclado cobre a página e empurra tudo. O formulário passa a ocupar só a parte visível.
+const vv = window.visualViewport;
+function teclado() {
+  const d = $('#dlg'), aberto = innerHeight - vv.height > 120;
+  d.classList.toggle('tec', aberto);
+  if (!aberto) { if (scrollY || scrollX) scrollTo(0, 0); return; }
+  d.style.setProperty('--vt', vv.offsetTop + 'px'); d.style.setProperty('--vh', vv.height + 'px');
+  const c = document.activeElement; if (!d.contains(c) || !c.matches('input')) return;
+  const a = c.getBoundingClientRect(), b = d.getBoundingClientRect(); // deixa o campo tocado à vista, com o rótulo
+  if (a.top < b.top + 44) d.scrollTop -= b.top + 44 - a.top; else if (a.bottom > b.bottom - 24) d.scrollTop += a.bottom - b.bottom + 24;
+}
+vv?.addEventListener('resize', teclado); vv?.addEventListener('scroll', teclado);
 let diaAberto = hoje();
 document.addEventListener('visibilitychange', () => { if (document.hidden || hoje() === diaAberto) return; if (U.q === C.qDe(diaAberto) && !U.form) U.q = C.qDe(hoje()); diaAberto = hoje(); desenha(); });
 

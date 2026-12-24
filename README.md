@@ -32,7 +32,7 @@ Com o site ligado em Settings > Pages, abra o endereço no celular:
 ## Publicar uma mudança
 
 1. Altere os arquivos.
-2. Em `sw.js`, aumente o número da versão (`relatorio-v3` vira `relatorio-v4`). Sem isso, o celular continua na versão antiga.
+2. Em `sw.js`, aumente o número da versão (`relatorio-v4` vira `relatorio-v5`). Sem isso, o celular continua na versão antiga.
 3. Envie para a branch `main`. O celular baixa a versão nova ao abrir com internet e a mostra na abertura seguinte.
 
 Ao mudar o formato dos dados, mantenha a leitura do que já está gravado no aparelho. Os dados ficam presos ao endereço do site: se ele mudar, é preciso salvar a cópia de segurança antes e trazê-la depois.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Truckerson</title>
 <meta name="claude:search" content="Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete. A pessoa lança cada item e a página soma tudo por quinzena, calcula a média de km por litro e o resultado, e gera a planilha do ano em Excel. Avisa de contas a vencer, fretes a receber e manutenção por km. Faixa amarela com um caminhão andando na estrada da quinzena. Também: relatório de viagem, controle de frete, diário de bordo, fechamento quinzenal.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffc400">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Truckerson">
 <link rel="manifest" href="manifest.json">
@@ -17,10 +17,15 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#151517);--ink:light-dark(#17150f,#f5f3ec);--dim:light-dark(#5d584b,#b5b0a3);--line:light-dark(#dcd8cc,#3a3936);--soft:light-dark(#f4f1e6,#232325);--red:light-dark(#b81218,#ff8078);--btn:light-dark(#17150f,#ffc400);--btnink:light-dark(#fff,#17150f);--y:#ffc400;--k:#17150f;--cond:"Barlow Condensed","Arial Narrow",sans-serif;
 --gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;min-width:0;touch-action:pan-y}
+/* Tela travada: a página não anda nem dá zoom; só #rol (e o formulário) rola, na vertical. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{position:fixed;inset:0;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
+#rol{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:none}#tela{padding-bottom:28px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.45 Barlow,system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}button,a{-webkit-tap-highlight-color:transparent}
-button{cursor:pointer;touch-action:manipulation}
+button{cursor:pointer}
 :focus-visible{outline:3px solid light-dark(#1b5cff,#8fb4ff);outline-offset:2px}
 h1,h2,h3,p{margin:0}h2{font:700 26px/1.1 var(--cond);margin:28px 0 10px}b,strong{font-weight:600}
 [hidden]{display:none!important}
@@ -44,7 +49,7 @@ h1{font:700 21px/1.1 var(--cond)}
 .pista::before{content:"";position:absolute;inset:18px 0 auto;border-top:2px dashed #fff;opacity:.55}
 .pista .in{display:flex;justify-content:space-between;align-items:end;height:100%;padding-bottom:9px;font:600 15px/1 Barlow,sans-serif}
 
-nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:0 var(--gr) env(safe-area-inset-bottom,0px) var(--gl)}
+nav{flex:none;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:0 var(--gr) env(safe-area-inset-bottom,0px) var(--gl)}
 nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav button{position:relative;padding:0;height:68px;border:0;background:none;color:var(--dim);font-weight:600;font-size:15px;display:grid;place-items:center;align-content:center;gap:3px;border-top:4px solid transparent}
 nav button[aria-current=page]{color:var(--ink);border-color:var(--y)}nav svg{width:26px;height:26px}
@@ -53,7 +58,7 @@ svg.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-
 .quad{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .quad button{min-height:92px;border:0;border-radius:14px;background:var(--btn);color:var(--btnink);font:700 23px/1.1 var(--cond);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:13px 14px;text-align:left}
 .quad svg{width:30px;height:30px;color:light-dark(#ffc400,#17150f)}
-.quad button:active,.bt:active{transform:scale(.98)}
+.quad button:active,.bt:active{opacity:.8}
 .conta{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border-block:2px solid var(--ink)}
 .conta>div{padding:10px 0}.conta>div+div{border-left:1px solid var(--line);padding-left:14px}
 .conta .r{grid-column:1/-1;border-left:0!important;padding-left:0!important;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -91,13 +96,14 @@ nav i{position:absolute;top:5px;left:calc(50% + 5px);min-width:21px;height:21px;
 .uso{height:8px;border-radius:4px;background:var(--line);margin-top:7px;overflow:hidden}.uso i{display:block;height:100%;background:var(--ink)}.uso i.n{background:var(--red)}
 .nota{color:var(--dim);font-size:16px;margin-top:10px}
 .ds{padding:11px 0;border-bottom:1px solid var(--line)}.ds p{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.ds em{font:600 21px/1.1 var(--cond);white-space:nowrap}.ds small{font-size:16px;color:var(--dim);display:block}.ds .tr.n{background:var(--red)}
-.anos{display:flex;gap:8px;margin-top:18px;overflow-x:auto;padding:3px}.anos button{flex:none;min-height:48px;padding:0 20px;border:2px solid var(--line);border-radius:12px;background:none;font:700 22px/1 var(--cond)}.anos [aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnink)}
+.anos{display:flex;gap:8px;margin-top:18px;overflow-x:auto;overscroll-behavior:none;padding:3px}.anos,.anos *{touch-action:pan-x pan-y}.anos button{flex:none;min-height:48px;padding:0 20px;border:2px solid var(--line);border-radius:12px;background:none;font:700 22px/1 var(--cond)}.anos [aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnink)}
 .qz{display:grid;grid-template-columns:74px 1fr auto;gap:12px;align-items:center;width:100%;min-height:56px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:6px 0}
 .qz b{font:700 21px/1 var(--cond)}.qz em{font:600 20px/1.1 var(--cond);min-width:96px;text-align:right}
 .qz .bar{height:14px;display:flex}.qz .bar i{display:block;border-radius:0 4px 4px 0;background:var(--ink)}.qz .bar i.n{background:var(--red)}
 .qz small{display:block;font:400 14px/1.2 Barlow,sans-serif;color:var(--dim)}
 .cp label{display:block;font-weight:600;margin-bottom:5px}.cp{margin-top:16px}
 .cp input{width:100%;height:56px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;font-size:21px;font-weight:600}
+.cp input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%}.cp input::-webkit-date-and-time-value{text-align:left}
 .cp input:focus{border-color:var(--ink);outline:0}.cp input::placeholder{font-weight:400;color:var(--dim);opacity:.8}
 .cp small{display:block;color:var(--dim);font-size:16px;margin-top:4px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -106,7 +112,8 @@ nav i{position:absolute;top:5px;left:calc(50% + 5px);min-width:21px;height:21px;
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.seg button{min-height:56px;padding:4px}
 .chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--y);border-color:var(--k);color:var(--k)}
 
-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:94dvh;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;overflow:auto;overscroll-behavior:contain}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:94dvh;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;overflow:hidden auto;overscroll-behavior:none}
+dialog.tec{position:fixed;top:var(--vt);bottom:auto;margin:0 auto;max-height:var(--vh);border-radius:0 0 20px 20px}
 dialog::backdrop{background:#0009}
 dialog form,.cx{padding:18px var(--gr) calc(18px + env(safe-area-inset-bottom,0px)) var(--gl)}
 .dt{display:flex;justify-content:space-between;align-items:center;gap:10px}.dt h2{margin:0;font-size:30px}
@@ -122,6 +129,7 @@ fieldset{border:0;padding:0;margin:0}
 </head>
 <body>
 <div id="rede" role="status" hidden></div>
+<div id="rol">
 <header>
   <div class="in">
     <div class="topo"><h1>Truckerson</h1><div class="odo" id="odo" hidden></div></div>
@@ -148,6 +156,7 @@ fieldset{border:0;padding:0;margin:0}
   <div class="pista"><div class="in"><span id="p-ini"></span><span id="p-meio"></span><span id="p-fim"></span></div></div>
 </header>
 <main class="in" id="tela"><p class="vazio">Abrindo os lançamentos…</p></main>
+</div>
 <nav aria-label="Partes do aplicativo"><div>
   <button data-aba="lancar"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Lançar</button>
   <button data-aba="fechamento"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Fechamento</button>

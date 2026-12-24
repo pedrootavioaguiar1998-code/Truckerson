@@ -86,5 +86,5 @@
     if (t && d < PRAZO && d > -PRAZO) { liberado = true; visto = Date.now(); guarda(SESSAO, visto); } else abre('entrar');
   }
 
-  g.Trava = { inicia, troca: f => { depois = f; abre('atual'); } };
+  g.Trava = { inicia, agora: trava, troca: f => { depois = f; abre('atual'); } };
 })(window);

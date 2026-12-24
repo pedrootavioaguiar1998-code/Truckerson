@@ -477,10 +477,11 @@ const AC = {
   ajustes() {
     if (!S.pronto) return; U.form = null; const d = $('#dlg'), quem = [S.cfg.nome, S.cfg.placa].filter(Boolean).join(', ');
     d.innerHTML = `<div class="cx"><div class="dt"><h2 id="dlg-t">Ajustes</h2><button type="button" data-ac="sai" aria-label="Fechar">${ic(IC.x)}</button></div><div class="bts">
-      ${loja.local ? '<button class="bt p" id="b-senha" data-ac="senha">Trocar a senha</button>' : ''}
+      ${loja.local ? '<button class="bt p" id="b-trava" data-ac="trava">Travar o aplicativo</button><button class="bt" id="b-senha" data-ac="senha">Trocar a senha</button>' : ''}
       <button class="bt" id="b-cfg" data-ac="cfg">Nome e placa: ${esc(quem || 'preencher')}</button></div></div>`;
     if (!d.open) d.showModal();
   },
+  trava() { $('#dlg').close(); window.Trava?.agora(); },
   senha() { window.Trava?.troca(() => { $('#dlg').close(); toast('Senha trocada.'); }); }
 };
 let tToast, acToast;

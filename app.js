@@ -170,6 +170,7 @@ function telaAno() {
     <div class="bts h">
       ${podeBaixar() ? `<button class="bt p" id="b-xls" data-ac="excel" data-ano="${U.ano}" ${qs.length ? '' : 'disabled'}>Planilha Excel de ${U.ano}</button><button class="bt" id="b-bkp" data-ac="copiaSeg">Salvar cópia de segurança</button>` : ''}
       <button class="bt" id="b-rest" data-ac="restaura">Trazer cópia de segurança</button>
+      ${loja.local ? '<button class="bt" id="b-senha" data-ac="senha">Trocar a senha</button>' : ''}
       <button class="bt" id="b-cfg" data-ac="cfg">Nome e placa: ${esc([S.cfg.nome, S.cfg.placa].filter(Boolean).join(', ') || 'preencher')}</button>
     </div>
     <claude-share hidden><button class="bt" style="margin-top:10px">Compartilhar este aplicativo</button></claude-share>`;
@@ -474,7 +475,8 @@ const AC = {
     if (loja.local) await grava('cfg', 'geral', { ...S.cfg, copia: Date.now() });
     toast(`${n} lançamentos trazidos.`);
   },
-  cfg() { abreForm('cfg'); }
+  cfg() { abreForm('cfg'); },
+  senha() { window.Trava?.troca(() => toast('Senha trocada.')); }
 };
 let tToast, acToast;
 function toast(t, b, f) { const e = $('#toast'), onde = $('#dlg').open ? $('#dlg') : document.body; onde.append(e); e.hidden = false; e.innerHTML = `<span>${esc(t)}</span>${b ? `<button data-toast>${esc(b)}</button>` : ''}`; acToast = f; clearTimeout(tToast); tToast = setTimeout(() => { e.hidden = true; }, b ? 9000 : 3200); }
@@ -531,6 +533,7 @@ async function inicia(d) {
     window.claude.use('downloads').then(x => { downloads = x; desenha(); });
   } else {
     loja = lojaLocal();
+    window.Trava?.inicia(); // só no celular; no Claude o acesso já pede a conta
     try { await loja.abre(); } catch { S.erro = 'O navegador não deixou guardar dados. Saia da janela anônima e abra de novo.'; }
     desenha();
     const sw = navigator.serviceWorker;

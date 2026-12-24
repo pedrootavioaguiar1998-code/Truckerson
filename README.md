@@ -3,6 +3,7 @@
 Aplicativo de celular para caminhoneiro controlar viagens, diesel, despesas e frete, com fechamento por quinzena (dia 1 a 15 e dia 16 ao fim do mês). Funciona sem internet depois de aberto uma vez.
 
 - **Entrada:** senha de 4 números, criada no primeiro uso. Depois de 3 minutos sem mexer, pede de novo. É uma barreira contra curiosos, sem criptografia. Quem esquecer a senha cria outra segurando "Fala, Quebra-Galho" por 5 segundos; nada é apagado.
+- **Ajustes (engrenagem no topo):** trocar a senha, pedindo a atual, e nome e placa.
 - **Lançar:** viagens, diesel, despesas e fretes. O tipo da despesa é marcado pelo que a pessoa escreve.
 - **Fechamento:** soma da quinzena, pontos para conferir, texto para WhatsApp e cópia de segurança ao fechar.
 - **Avisos:** contas a pagar (com parcelas), fretes a receber e manutenção por km.
@@ -34,7 +35,7 @@ Com o site ligado em Settings > Pages, abra o endereço no celular:
 ## Publicar uma mudança
 
 1. Altere os arquivos.
-2. Em `sw.js`, aumente o número da versão (`relatorio-v6` vira `relatorio-v7`). Sem isso, o celular continua na versão antiga.
+2. Em `sw.js`, aumente o número da versão (`relatorio-v7` vira `relatorio-v8`). Sem isso, o celular continua na versão antiga.
 3. Envie para a branch `main`. Ao abrir com internet, o celular baixa a versão nova e já troca para ela. Se houver um formulário aberto, a troca espera ele ser fechado.
 
 Ao mudar o formato dos dados, mantenha a leitura do que já está gravado no aparelho. Os dados ficam presos ao endereço do site: se ele mudar, é preciso salvar a cópia de segurança antes e trazê-la depois.

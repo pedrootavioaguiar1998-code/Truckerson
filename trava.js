@@ -3,7 +3,7 @@
 // Esqueceu a senha: segurar "Fala, Quebra-Galho" por 5 segundos cria outra, sem apagar nada.
 (function (g) {
   const SENHA = 'truckerson-senha', SESSAO = 'truckerson-sessao', PRAZO = 3 * 60e3, SEGURA = 5000;
-  const TXT = { criar: 'Crie uma senha de 4 números', repetir: 'Digite de novo para confirmar', entrar: 'Digite sua senha' };
+  const TXT = { criar: 'Crie uma senha de 4 números', repetir: 'Digite de novo para confirmar', entrar: 'Digite sua senha', atual: 'Digite a senha atual' };
   let tela, liberado = false, passo, digitos = '', primeira = '', visto = 0, ocupado = false, espera, depois;
   const le = k => localStorage.getItem(k);
   const guarda = (k, v) => v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
@@ -14,7 +14,7 @@
   const pinta = () => tela.querySelectorAll('.pts i').forEach((p, i) => p.classList.toggle('c', i < digitos.length));
   function abre(p, aviso = '') {
     passo = p; digitos = ''; ocupado = false;
-    $('#tv-p').textContent = TXT[p]; $('#tv-e').textContent = aviso; pinta();
+    $('#tv-t').textContent = liberado ? 'Trocar a senha' : 'Fala, Quebra-Galho'; $('#tv-p').textContent = p === 'criar' && le(SENHA) ? 'Crie a senha nova, com 4 números' : TXT[p]; $('#tv-e').textContent = aviso; pinta();
     $('#tv-sair').hidden = !liberado; $('#tv-esq').hidden = liberado || p !== 'entrar';
     if (!tela.open) tela.showModal();
   }
@@ -34,7 +34,8 @@
       const f = depois; depois = null; libera(); f?.(); return;
     }
     const [sal, h] = le(SENHA).split('$');
-    if (await marca(sal, s) === h) libera(); else abre('entrar', 'Senha errada. Tente de novo.');
+    const certa = await marca(sal, s) === h;
+    if (!certa) abre(passo, 'Senha errada. Tente de novo.'); else if (passo === 'atual') abre('criar'); else libera();
   }
   function digita(n) {
     if (ocupado) return;
@@ -66,7 +67,7 @@
     tela.addEventListener('close', () => { if (!liberado && !tela.open) tela.showModal(); });
 
     const t = $('#tv-t'), solta = () => clearTimeout(espera);
-    t.addEventListener('pointerdown', () => { solta(); if (passo === 'entrar') espera = setTimeout(() => abre('criar', 'Crie uma senha nova. Os lançamentos continuam salvos.'), SEGURA); });
+    t.addEventListener('pointerdown', () => { solta(); if (passo === 'entrar') espera = setTimeout(() => abre('criar', 'Os lançamentos continuam salvos.'), SEGURA); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) t.addEventListener(ev, solta);
     t.addEventListener('contextmenu', e => e.preventDefault());
   }
@@ -85,5 +86,5 @@
     if (t && d < PRAZO && d > -PRAZO) { liberado = true; visto = Date.now(); guarda(SESSAO, visto); } else abre('entrar');
   }
 
-  g.Trava = { inicia, troca: f => { depois = f; abre('criar'); } };
+  g.Trava = { inicia, troca: f => { depois = f; abre('atual'); } };
 })(window);

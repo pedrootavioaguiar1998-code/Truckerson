@@ -170,8 +170,6 @@ function telaAno() {
     <div class="bts h">
       ${podeBaixar() ? `<button class="bt p" id="b-xls" data-ac="excel" data-ano="${U.ano}" ${qs.length ? '' : 'disabled'}>Planilha Excel de ${U.ano}</button><button class="bt" id="b-bkp" data-ac="copiaSeg">Salvar cópia de segurança</button>` : ''}
       <button class="bt" id="b-rest" data-ac="restaura">Trazer cópia de segurança</button>
-      ${loja.local ? '<button class="bt" id="b-senha" data-ac="senha">Trocar a senha</button>' : ''}
-      <button class="bt" id="b-cfg" data-ac="cfg">Nome e placa: ${esc([S.cfg.nome, S.cfg.placa].filter(Boolean).join(', ') || 'preencher')}</button>
     </div>
     <claude-share hidden><button class="bt" style="margin-top:10px">Compartilhar este aplicativo</button></claude-share>`;
 }
@@ -476,7 +474,14 @@ const AC = {
     toast(`${n} lançamentos trazidos.`);
   },
   cfg() { abreForm('cfg'); },
-  senha() { window.Trava?.troca(() => toast('Senha trocada.')); }
+  ajustes() {
+    if (!S.pronto) return; U.form = null; const d = $('#dlg'), quem = [S.cfg.nome, S.cfg.placa].filter(Boolean).join(', ');
+    d.innerHTML = `<div class="cx"><div class="dt"><h2 id="dlg-t">Ajustes</h2><button type="button" data-ac="sai" aria-label="Fechar">${ic(IC.x)}</button></div><div class="bts">
+      ${loja.local ? '<button class="bt p" id="b-senha" data-ac="senha">Trocar a senha</button>' : ''}
+      <button class="bt" id="b-cfg" data-ac="cfg">Nome e placa: ${esc(quem || 'preencher')}</button></div></div>`;
+    if (!d.open) d.showModal();
+  },
+  senha() { window.Trava?.troca(() => { $('#dlg').close(); toast('Senha trocada.'); }); }
 };
 let tToast, acToast;
 function toast(t, b, f) { const e = $('#toast'), onde = $('#dlg').open ? $('#dlg') : document.body; onde.append(e); e.hidden = false; e.innerHTML = `<span>${esc(t)}</span>${b ? `<button data-toast>${esc(b)}</button>` : ''}`; acToast = f; clearTimeout(tToast); tToast = setTimeout(() => { e.hidden = true; }, b ? 9000 : 3200); }

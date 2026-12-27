@@ -14,8 +14,10 @@
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#151517);--ink:light-dark(#17150f,#f5f3ec);--dim:light-dark(#5d584b,#b5b0a3);--line:light-dark(#dcd8cc,#3a3936);--soft:light-dark(#f4f1e6,#232325);--red:light-dark(#b81218,#ff8078);--btn:light-dark(#17150f,#ffc400);--btnink:light-dark(#fff,#17150f);--y:#ffc400;--k:#17150f;--cond:"Barlow Condensed","Arial Narrow",sans-serif;
+:root{color-scheme:light;--bg:#fff;--ink:#17150f;--dim:#5d584b;--line:#dcd8cc;--soft:#f4f1e6;--red:#b81218;--btn:#17150f;--btnink:#fff;--foco:#1b5cff;--ico:#ffc400;--y:#ffc400;--k:#17150f;--cond:"Barlow Condensed","Arial Narrow",sans-serif;
 --gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px))}
+/* iPhone com iOS anterior ao 17.5 não entende light-dark(): fica no tema claro. */
+@supports (color:light-dark(#fff,#000)){:root{color-scheme:light dark;--bg:light-dark(#fff,#151517);--ink:light-dark(#17150f,#f5f3ec);--dim:light-dark(#5d584b,#b5b0a3);--line:light-dark(#dcd8cc,#3a3936);--soft:light-dark(#f4f1e6,#232325);--red:light-dark(#b81218,#ff8078);--btn:light-dark(#17150f,#ffc400);--btnink:light-dark(#fff,#17150f);--foco:light-dark(#1b5cff,#8fb4ff);--ico:light-dark(#ffc400,#17150f)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;touch-action:pan-y}
 /* Tela travada: a página não anda nem dá zoom; só #rol (e o formulário) rola, na vertical. */
@@ -26,7 +28,7 @@ input{-webkit-user-select:text;user-select:text}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.45 Barlow,system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}button,a{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}
-:focus-visible{outline:3px solid light-dark(#1b5cff,#8fb4ff);outline-offset:2px}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
 h1,h2,h3,p{margin:0}h2{font:700 26px/1.1 var(--cond);margin:28px 0 10px}b,strong{font-weight:600}
 [hidden]{display:none!important}
 .in{max-width:1040px;margin:auto;padding-left:var(--gl);padding-right:var(--gr)}
@@ -50,6 +52,11 @@ h1{font:700 21px/1.1 var(--cond);flex:1}
 .pista::before{content:"";position:absolute;inset:18px 0 auto;border-top:2px dashed #fff;opacity:.55}
 .pista .in{display:flex;justify-content:space-between;align-items:end;height:100%;padding-bottom:9px;font:600 15px/1 Barlow,sans-serif}
 
+/* O topo inteiro fica só em Lançar; nas outras telas ele encolhe e sobra espaço para os números. */
+body:not([data-tela=lancar]) .via,[data-tela=avisos] .q,[data-tela=avisos] .pista,[data-tela=ano] .q,[data-tela=ano] .pista{display:none}
+[data-tela=avisos] header,[data-tela=ano] header{padding-bottom:12px}
+[data-tela=fechamento] .pista{height:36px;margin-top:12px}[data-tela=fechamento] .pista::before{display:none}[data-tela=fechamento] .pista .in{align-items:center;padding-bottom:0}
+
 nav{flex:none;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:0 var(--gr) env(safe-area-inset-bottom,0px) var(--gl)}
 nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav button{position:relative;padding:0;height:68px;border:0;background:none;color:var(--dim);font-weight:600;font-size:15px;display:grid;place-items:center;align-content:center;gap:3px;border-top:4px solid transparent}
@@ -58,7 +65,7 @@ svg.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-
 
 .quad{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .quad button{min-height:92px;border:0;border-radius:14px;background:var(--btn);color:var(--btnink);font:700 23px/1.1 var(--cond);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:13px 14px;text-align:left}
-.quad svg{width:30px;height:30px;color:light-dark(#ffc400,#17150f)}
+.quad svg{width:30px;height:30px;color:var(--ico)}
 .quad button:active,.bt:active{opacity:.8}
 .conta{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border-block:2px solid var(--ink)}
 .conta>div{padding:10px 0}.conta>div+div{border-left:1px solid var(--line);padding-left:14px}
@@ -119,9 +126,17 @@ dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-heig
 dialog.tec{position:fixed;top:var(--vt);bottom:auto;margin:0 auto;max-height:var(--vh);border-radius:0 0 20px 20px}
 dialog::backdrop{background:#0009}
 dialog form,.cx{padding:18px var(--gr) calc(18px + env(safe-area-inset-bottom,0px)) var(--gl)}
-.dt{display:flex;justify-content:space-between;align-items:center;gap:10px}.dt h2{margin:0;font-size:30px}
+.dt{display:flex;justify-content:space-between;align-items:center;gap:10px}.dt h2{margin:0;font-size:30px;outline:0}
 .dt button{width:48px;height:48px;border:0;border-radius:12px;background:var(--soft);display:grid;place-items:center}.dt svg{width:24px;height:24px}
-.viva{margin-top:14px;font-weight:600;min-height:1.4em}.erro{color:var(--red);font-weight:600;margin-top:12px}
+/* Formulário: folha sempre da mesma altura, com o Salvar preso embaixo. Assim nada muda de lugar enquanto ele digita. */
+dialog.fm{height:94dvh;scroll-padding:64px 0 130px}dialog.fm form{min-height:100%;display:flex;flex-direction:column;padding-bottom:0}dialog.fm form>*{flex:none}
+.pe{position:sticky;bottom:0;z-index:2;margin:auto calc(-1*var(--gr)) 0 calc(-1*var(--gl));padding:12px var(--gr) calc(12px + env(safe-area-inset-bottom,0px)) var(--gl);background:var(--bg);border-top:1px solid var(--line)}
+dialog.fm form>:nth-last-child(2){margin-bottom:22px}dialog.baixo .pe{position:static}
+.viva,.erro{font-weight:600;margin-bottom:10px}.viva:empty{display:none}.erro{color:var(--red)}
+.duv{background:var(--y);color:var(--k);border-radius:14px;padding:14px}.duv p{font-weight:600;font-size:20px;line-height:1.3}.duv .duo{margin-top:12px}.duv .bt{border-color:var(--k);color:var(--k);padding:8px}.duv .bt:first-child{background:var(--k);color:#fff}
+.volta{background:var(--y);color:var(--k);border-radius:12px;padding:10px 14px;margin-top:12px;font-weight:600}
+.tp{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:16px;padding:6px 14px;border:2px solid var(--line);border-radius:12px;background:none;text-align:left;line-height:1.2}.tp u{text-underline-offset:3px;flex:none}
+.passos{list-style:none;margin:20px 0 6px;padding:0;display:grid;gap:16px;counter-reset:p}.passos li{counter-increment:p;display:grid;grid-template-columns:38px 1fr;gap:12px}.passos li::before{content:counter(p);width:38px;height:38px;border-radius:50%;background:var(--y);color:var(--k);font:700 22px/38px var(--cond);text-align:center}.passos span{align-self:center}.passos svg{width:23px;height:23px;vertical-align:-4px}
 fieldset{border:0;padding:0;margin:0}
 #toast{position:fixed;z-index:20;inset:auto 16px calc(84px + env(safe-area-inset-bottom,0px));margin:auto;max-width:520px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600}
 #toast button{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;min-height:44px;flex:none}
@@ -137,11 +152,12 @@ fieldset{border:0;padding:0;margin:0}
 .tv-l{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:48px;padding:0 20px;margin-top:8px}
 @media(max-height:640px){.tv-cam{display:none}.tcl{gap:8px}}
 @media(orientation:landscape) and (max-height:520px){.tv{display:grid;grid-template-columns:1fr auto;grid-auto-rows:min-content;align-content:center;justify-items:center;column-gap:24px}.tv>*{grid-column:1}.tv>.tcl{grid-column:2;grid-row:1/span 6;align-self:center;grid-auto-rows:clamp(48px,19dvh,66px)}.pts{margin-top:10px}#tv-e{min-height:2.6em}}
-@media(min-width:800px){.blocos{grid-template-columns:1fr 1fr}.lado{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px}.quad button{min-height:110px}.bts.h{grid-template-columns:1fr 1fr}dialog{margin:auto;border-radius:20px}.via svg{width:170px}.via{height:122px}}
+@media(min-width:800px){.blocos{grid-template-columns:1fr 1fr}.lado{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px}.quad button{min-height:110px}.bts.h{grid-template-columns:1fr 1fr}dialog{margin:auto;border-radius:20px}dialog.fm{height:min(94dvh,780px)}.via svg{width:170px}.via{height:122px}}
+@media(max-height:300px){.pe{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body data-tela="lancar">
 <div id="rede" role="status" hidden></div>
 <div id="rol">
 <header>

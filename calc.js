@@ -116,6 +116,48 @@
   const nd = (n, d) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const rs = n => (n < 0 ? '−' : '') + 'R$\u00a0' + nd(Math.abs(n), 2);
 
+  // Número que quase nunca é verdade: devolve as perguntas a fazer antes de salvar, cada uma com o campo a corrigir.
+  // velho = como estava antes de editar: o que não mudou não pergunta de novo. kmUlt = último km lançado.
+  // Os limites são folgados de propósito: pergunta demais ensina a apertar "está certo" sem ler.
+  function duvidas(x, { velho, lanc = [], kmUlt } = {}) {
+    const l = [], p = (campo, t) => l.push({ campo, t }), dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+    const mudou = (...k) => !velho || k.some(c => velho[c] !== x[c]), outros = lanc.filter(y => y.id !== velho?.id);
+    const daQ = x.data ? outros.filter(y => qDe(y.data) === qDe(x.data)) : [], km = x.fim > x.ini ? x.fim - x.ini : 0, mKm = km && mudou('ini', 'fim');
+    if (x.t === 'viagem' && mKm) {
+      const r = outros.find(y => y.t === 'viagem' && y.ini === x.ini && y.fim === x.fim);
+      if (r) p('fim', `Já tem uma viagem com esse mesmo km: ${r.destino}, dia ${dm(r.data)}. Esta é outra?`);
+      else if (km > 4000) p('fim', `Rodou ${n0(km)} km nesta viagem? Confira o km.`);
+    }
+    if (x.t === 'resumo') {
+      if (mKm && km > 12000) p('fim', `Rodou ${n0(km)} km na quinzena? Confira o km.`);
+      if (!velho && daQ.length) p('ini', `Esta quinzena já tem ${daQ.length} ${daQ.length === 1 ? 'lançamento' : 'lançamentos'}, e os totais vão somar junto. É isso mesmo?`);
+    }
+    const f = x.t === 'viagem' || x.t === 'frete' ? valFrete(x) || 0 : 0, cf = x.t === 'frete' ? 'valor' : 'frete', novo = !velho || valFrete(velho) !== f;
+    if (f && novo && (f < 100 || f > 60000)) p(cf, `O frete é de ${rs(f)} mesmo?`);
+    else if (f && km >= 100 && (novo || mKm) && (f / km > 25 || f / km < .5)) p(cf, `O frete deu ${rs(f / km)} por km. Confira o valor e o km.`);
+    if (f && (novo || qDe(velho.data) !== qDe(x.data))) { // o mesmo dinheiro na viagem e separado conta em dobro
+      const V = daQ.filter(y => y.t === 'viagem' && y.frete > 0), s = daQ.find(y => y.t === 'frete' && y.valor === f), v = V.find(y => y.frete === f);
+      if (x.t === 'viagem') { if (s) p(cf, `Já tem um frete de ${rs(f)} lançado separado, dia ${dm(s.data)}. Este é outro?`); }
+      else if (v) p(cf, `A viagem de ${v.destino}, dia ${dm(v.data)}, já tem um frete de ${rs(f)}. Este é outro?`);
+      else if (V.length > 1 && r2(soma(V, y => y.frete)) === f) p(cf, `As viagens desta quinzena já somam ${rs(f)} de frete. Este é outro?`);
+    }
+    if (x.t === 'comb' && mudou('litros', 'valor')) {
+      const pl = x.valor / x.litros;
+      if (pl < 3 || pl > 12) p('litros', `O litro saiu a ${rs(pl)}. Confira os litros e o valor.`);
+      else if (x.litros > 1500) p('litros', `Foram ${n0(x.litros)} litros mesmo?`);
+      if (outros.some(y => y.t === 'comb' && y.data === x.data && y.litros === x.litros && y.valor === x.valor)) p('litros', `Já tem um diesel igual a este no dia ${dm(x.data)}. Este é outro?`);
+    }
+    if (x.t === 'desp' && x.valor > 15000 && mudou('valor')) p('valor', `A despesa é de ${rs(x.valor)} mesmo?`);
+    if (x.t === 'conta' && x.valor > 30000 && mudou('valor')) p('valor', `A parcela é de ${rs(x.valor)} mesmo?`);
+    if (x.t === 'pagar' && (x.valor > x.parcela * 1.5 || x.valor < x.parcela * .5)) p('valor', `A parcela é de ${rs(x.parcela)}. Pagou ${rs(x.valor)} mesmo?`);
+    if (x.t === 'manut' && mudou('cada', 'ultimo')) {
+      if (x.cada < 500 || x.cada > 300000) p('cada', `É a cada ${n0(x.cada)} km mesmo?`);
+      if (kmUlt && x.ultimo > kmUlt + 5000) p('ultimo', `O último km lançado é ${n0(kmUlt)}. A última vez foi com ${n0(x.ultimo)}?`);
+    }
+    if (x.t === 'feito' && kmUlt && Math.abs(x.km - kmUlt) > 10000) p('km', `O último km lançado é ${n0(kmUlt)}. Fez com ${n0(x.km)} km mesmo?`);
+    return l;
+  }
+
   // O que vale conferir antes de fechar. mediaHist = km/l das outras quinzenas.
   function confere(o, kmAntes, mediaHist) {
     const a = [];
@@ -169,5 +211,5 @@
     return null;
   }
 
-  g.Calc = { dias, maisMeses, parcelas, aPagar, aReceber, valFrete, manut, porDestino, qDe, qInfo, qAnda, num, calc, confere, texto, classifica, CATS: Object.keys(CATS), n0, nd, rs, r2, MES, MESL };
+  g.Calc = { dias, maisMeses, parcelas, aPagar, aReceber, valFrete, manut, porDestino, duvidas, qDe, qInfo, qAnda, num, calc, confere, texto, classifica, CATS: Object.keys(CATS), n0, nd, rs, r2, MES, MESL };
 })(typeof window === 'undefined' ? globalThis : window);

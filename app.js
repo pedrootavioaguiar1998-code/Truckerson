@@ -83,6 +83,11 @@ function mediaFora(q) {
   let km = 0, l = 0; for (const k in g) if (k !== q) { const o = C.calc(g[k]); if (o.km && o.litros) { km += o.km; l += o.litros; } }
   return l ? km / l : null;
 }
+// Viagem lançada na saída: fica em S.cfg.saida, fora das contas, até a chegada. Na chegada vira um lançamento com o mesmo id,
+// e é ele existir que encerra a viagem: uma gravação só, sem sobrar pela metade se o celular desligar.
+// Com q, só da quinzena em que saiu até a de hoje.
+const emViagem = q => { const s = S.cfg.saida, at = C.qDe(hoje()); return s && !S.lanc.has(s.id) && (!q || q === at || q < at && q >= C.qDe(iso(new Date(s.em))) && !fechada(q)) ? s : null; };
+const kmAgora = () => Math.max(ultimoKm('9999') || 0, emViagem()?.ini || 0) || null;
 const ddmm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
 const comAno = (t, d) => t + (d.slice(0, 4) === hoje().slice(0, 4) ? '' : '/' + d.slice(0, 4)); // só diz o ano quando não é o de hoje
 const semana = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString('pt-BR', { weekday: 'long' }); };
@@ -97,11 +102,11 @@ function topo() {
   $('#cam').style.left = `calc((100% - ${innerWidth >= 800 ? 170 : 136}px) * ${p.toFixed(3)})`;
   $('#p-meio').textContent = fechada(U.q) ? 'Quinzena fechada' : U.q === at ? (falta === 0 ? 'Fecha hoje' : falta === 1 ? 'Falta 1 dia' : `Faltam ${falta} dias`) : U.q < at ? 'Falta fechar' : 'Ainda não começou';
   const nA = S.pronto ? avisos().length : 0, bd = $('#bd'); bd.hidden = !nA; bd.textContent = nA; bd.setAttribute('aria-label', nA + ' para ver');
-  const k = ultimoKm('9999'), o = $('#odo'); o.hidden = !k;
+  const k = kmAgora(), o = $('#odo'); o.hidden = !k;
   if (k) { o.innerHTML = `<i role="img" aria-label="Último km ${n0(k)}">${String(Math.round(k)).split('').map(d => `<u>${d}</u>`).join('')}</i>km`; }
 }
 const contaHtml = o => `<div class="conta"><div><small>Frete</small><b>${rs(o.frete)}</b></div><div><small>Despesas</small><b>${rs(o.total)}</b></div>
-  <div class="r"><small>${!o.temFrete && o.n ? 'Falta lançar o frete' : fechada(U.q) ? 'Resultado' : 'Resultado até agora'}</small><b class="${o.resultado < 0 ? 'neg' : ''}">${rs(o.resultado)}</b></div></div>`;
+  <div class="r"><small>${!o.temFrete && emViagem(U.q)?.frete ? 'O frete entra na chegada' : !o.temFrete && o.n ? 'Falta lançar o frete' : fechada(U.q) ? 'Resultado' : 'Resultado até agora'}</small><b class="${o.resultado < 0 ? 'neg' : ''}">${rs(o.resultado)}</b></div></div>`;
 
 function linha(x) {
   let b, s, e = '', v = '';
@@ -119,9 +124,10 @@ function telaLancar() {
   l.sort((a, b) => a.data === b.data ? (b.em || 0) - (a.em || 0) : a.data < b.data ? 1 : -1);
   let dia = '';
   const itens = l.map(x => { const d = x.t === 'resumo' ? 'Digitada pelos totais' : `${ddmm(x.data)}, ${semana(x.data)}`, c = d !== dia ? `<p class="dia">${d}</p>` : ''; dia = d; return c + linha(x); }).join('');
-  const avs = U.q === at ? avisos() : [];
+  const avs = U.q === at ? avisos() : [], v = emViagem(U.q);
   return `<div class="lado"><div>
     ${U.q !== at ? `<button class="aviso am tira" id="b-hoje" data-aba="lancar"><b>Você está na quinzena de ${comAno(C.qInfo(U.q).periodo, U.q)}</b><span>Ir para hoje</span></button>` : noNavegador() ? `<button class="aviso am tira" id="b-inst" data-ac="instala"><b>${NO_IPHONE ? 'Instale para não perder os lançamentos' : 'Instale o aplicativo neste celular'}</b><span>Instalar</span></button>` : ''}
+    ${v ? `<div class="aviso am emv"><button id="b-saida" data-ac="saida"><b>Em viagem: ${esc(v.destino)}</b><small>Saiu com ${n0(v.ini)} km${v.frete ? `, frete ${rs(v.frete)}` : ''}. <u>Corrigir</u></small></button><button class="bt" id="b-chegou" data-ac="chegou">Cheguei</button></div>` : ''}
     ${avs.length ? `<button class="aviso am tira" id="b-avs" data-aba="avisos"><b>${esc(avs[0])}</b><span>${avs.length > 1 ? `e mais ${avs.length - 1}` : 'Ver'}</span></button>` : ''}
     ${lembra ? `<div class="aviso am"><p><b>A quinzena de ${C.qInfo(ant).periodo} ainda não foi fechada.</b></p><button class="bt" id="b-lembra" data-ir="${ant}">Conferir e fechar</button></div>` : ''}
     ${fe ? `<div class="aviso"><p><b>Esta quinzena está fechada.</b> Para mexer nos lançamentos, reabra.</p><button class="bt" id="b-reabre" data-ac="reabre">Reabrir quinzena</button></div>` : `<div class="quad">${['viagem', 'comb', 'desp', 'frete'].map(t => `<button id="n-${t}" data-novo="${t}">${ic(IC[t])}${TIT[t]}</button>`).join('')}</div>`}
@@ -131,11 +137,11 @@ function telaLancar() {
 
 const dl = a => `<dl>${a.filter(Boolean).map(([t, v, c]) => `<div class="${c || ''}"><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 function telaFechamento() {
-  const l = daQ(U.q), o = C.calc(l), i = C.qInfo(U.q), fe = S.quinz.get(U.q);
-  if (!o.n) return `<h2>Sem lançamentos</h2><p>Nada foi lançado de ${i.periodo}/${i.ano}.</p><div class="bts"><button class="bt p" id="b-lan" data-lan>Lançar agora</button><button class="bt l" id="b-tot" data-novo="resumo">Digitar só os totais da quinzena</button></div>`;
+  const l = daQ(U.q), o = C.calc(l), i = C.qInfo(U.q), fe = S.quinz.get(U.q), v = emViagem(U.q);
+  if (!o.n) return `<h2>Sem lançamentos</h2><p>Nada foi lançado de ${i.periodo}/${i.ano}.${v ? ` A viagem para ${esc(v.destino)} entra na conta quando tocar em Cheguei.` : ''}</p><div class="bts"><button class="bt p" id="b-lan" data-lan>Lançar agora</button><button class="bt l" id="b-tot" data-novo="resumo">Digitar só os totais da quinzena</button></div>`;
   const av = pontos(U.q), [ra, rc, rf] = o.rot || ['à vista', 'cartão', 'FAT/DVD'];
   const mx = Math.max(1, ...o.cats.map(c => c[1])), ver = t => `<button class="bt" id="b-ver" data-lan>${t}</button>`;
-  return `<div class="res"><p>${o.temFrete ? (o.resultado < 0 ? 'Prejuízo da quinzena' : 'Resultado da quinzena') : 'Falta lançar o frete'}</p><strong class="${o.resultado < 0 ? 'neg' : ''}">${rs(o.resultado)}</strong>
+  return `<div class="res"><p>${o.temFrete ? (o.resultado < 0 ? 'Prejuízo da quinzena' : 'Resultado da quinzena') : v?.frete ? 'O frete entra na chegada' : 'Falta lançar o frete'}</p><strong class="${o.resultado < 0 ? 'neg' : ''}">${rs(o.resultado)}</strong>
     ${o.km && o.temFrete ? `<p>${n0(o.km)} km rodados: ganhou ${rs(o.frete / o.km)} e gastou ${rs(o.total / o.km)} por km</p>` : ''}</div>
     ${av.length ? `<div class="aviso"><p><b>${fe?.fechada ? 'Pontos para conferir' : 'Confira antes de fechar'}</b></p><ul>${av.map(a => `<li>${esc(a)}</li>`).join('')}</ul>${fe?.fechada ? '' : ver('Arrumar nos lançamentos')}</div>` : ''}
     <div class="blocos">
@@ -143,7 +149,7 @@ function telaFechamento() {
       <section class="bl"><h2>Abastecimento</h2>${dl([['Litros', nd(o.litros, 2)], ['Valor do litro', o.preco ? 'R$ ' + nd(o.preco, 3) : '—'], ['Média', o.media ? nd(o.media, 2) + ' km/l' : '—'], ['Diesel ' + ra, rs(o.cAv)], ['Diesel ' + rc, rs(o.cCt)], ['Total', rs(o.combPago), 't']])}</section>
       <section class="bl"><h2>Despesas</h2>${dl([['À vista', rs(o.dAv)], ['Cartão', rs(o.dCt)], o.dFat ? [rf, rs(o.dFat)] : null, ['Total', rs(o.desp), 't']])}
         ${o.cats.map(([c, v]) => `<div class="cat"><p><span>${esc(c)}</span><b>${rs(v)}</b></p><div class="tr" style="width:${Math.max(1, v / mx * 100).toFixed(1)}%"></div></div>`).join('')}</section>
-      <section class="bl"><h2>Fechamento</h2>${dl([['Frete', o.temFrete ? rs(o.frete) : 'falta lançar'], ['Diesel', rs(-o.combPago)], ['Despesas', rs(-o.desp)], ['Resultado', rs(o.resultado), 't'], o.receber ? ['Frete ainda a receber', rs(o.receber)] : null])}</section>
+      <section class="bl"><h2>Fechamento</h2>${dl([['Frete', o.temFrete ? rs(o.frete) : v?.frete ? 'na chegada' : 'falta lançar'], ['Diesel', rs(-o.combPago)], ['Despesas', rs(-o.desp)], ['Resultado', rs(o.resultado), 't'], o.receber ? ['Frete ainda a receber', rs(o.receber)] : null])}</section>
     </div>
     <div class="bts h">
       ${fe?.fechada ? `<button class="bt" id="b-reabre" data-ac="reabre">Reabrir quinzena</button>` : `<button class="bt p" id="b-fecha" data-ac="fecha">Fechar quinzena</button>`}
@@ -179,7 +185,7 @@ function telaAno() {
 
 // ---------- avisos ----------
 const contas = () => C.aPagar([...S.conta.values()], lista(), hoje());
-const revisoes = () => { const km = ultimoKm('9999'); return [...S.manut.values()].map(m => ({ m, ...C.manut(m, km) })).sort((a, b) => a.falta - b.falta); };
+const revisoes = () => { const km = kmAgora(); return [...S.manut.values()].map(m => ({ m, ...C.manut(m, km) })).sort((a, b) => a.falta - b.falta); };
 const quando = p => p.dias < -1 ? `venceu há ${-p.dias} dias` : p.dias === -1 ? 'venceu ontem' : p.dias === 0 ? 'vence hoje' : p.dias === 1 ? 'vence amanhã' : p.dias <= 35 ? `vence em ${p.dias} dias` : `vence em ${ddmm(p.venc)}/${p.venc.slice(0, 4)}`;
 const nomeParc = p => p.c.desc + (p.n > 1 ? ` (${p.k} de ${p.n})` : '');
 function semCopia() { // dias sem cópia; só importa quando os dados estão presos no celular
@@ -196,10 +202,10 @@ function avisos() {
 }
 function pontos(q) { // o que conferir antes de fechar, com as contas que vencem dentro da quinzena
   const i = C.qInfo(q);
-  return [...C.confere(C.calc(daQ(q)), kmAntes(q), mediaFora(q)), ...C.parcelas([...S.conta.values()], lista()).filter(p => !p.paga && p.venc >= i.ini && p.venc <= i.fim).map(p => `${nomeParc(p)}, de ${rs(p.c.valor)}, vence em ${ddmm(p.venc)} e não está paga.`)];
+  return [...C.confere(C.calc(daQ(q)), kmAntes(q), mediaFora(q), fechada(q) ? null : emViagem(q)), ...C.parcelas([...S.conta.values()], lista()).filter(p => !p.paga && p.venc >= i.ini && p.venc <= i.fim).map(p => `${nomeParc(p)}, de ${rs(p.c.valor)}, vence em ${ddmm(p.venc)} e não está paga.`)];
 }
 function telaAvisos() {
-  const p = contas(), r = C.aReceber(lista()), m = revisoes(), h = hoje(), sc = semCopia(), km = ultimoKm('9999');
+  const p = contas(), r = C.aReceber(lista()), m = revisoes(), h = hoje(), sc = semCopia(), km = kmAgora();
   const tot = p.filter(x => x.dias <= 30).reduce((s, x) => s + x.c.valor, 0), rec = r.reduce((s, x) => s + C.valFrete(x), 0);
   const ha = x => { const d = C.dias(x.data, h); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
   return `${sc ? `<div class="aviso am"><p><b>${txtCopia(sc)}.</b> Se o celular quebrar, os lançamentos se perdem.</p><button class="bt" id="b-bkp2" data-ac="copiaSeg">Salvar cópia agora</button></div>` : ''}
@@ -250,8 +256,10 @@ const FORM = {
   viagem: () => {
     const usa = new Map(); lista().filter(x => x.t === 'viagem' && x.destino).sort((a, b) => a.data < b.data ? 1 : -1).forEach(x => usa.set(x.destino.toLowerCase(), usa.get(x.destino.toLowerCase()) || x.destino));
     const r = [...usa.values()].slice(0, 6);
-    return cp('destino', 'Para onde foi?', { txt: 1, ph: 'Cidade' }) + (r.length ? `<div class="chips">${r.map(d => `<button type="button" data-dest="${esc(d)}">${esc(d)}</button>`).join('')}</div>` : '')
-      + `<div class="duo">${cp('ini', 'Km inicial')}${cp('fim', 'Km final')}</div>` + cp('frete', 'Frete desta viagem', { ph: 'R$', dica: 'Se ainda não sabe, deixe em branco e coloque depois.' }) + REC + cp('data', 'Data', { data: 1 });
+    return `<div class="cp" id="g-modo"><div class="seg" role="group" aria-label="Está saindo ou já chegou?"><button type="button" data-op="modo" data-v="sai">Estou saindo</button><button type="button" data-op="modo" data-v="fim">Já cheguei</button></div><small></small></div>
+      <button type="button" class="tp" id="b-tudo" data-ac="tudo"><span><b></b><small></small></span><u>corrigir</u></button>`
+      + `<div id="g-dest">${cp('destino', 'Para onde foi?', { txt: 1, ph: 'Cidade' })}${r.length ? `<div class="chips">${r.map(d => `<button type="button" data-dest="${esc(d)}">${esc(d)}</button>`).join('')}</div>` : ''}</div>`
+      + `<div class="duo" id="g-km">${cp('ini', 'Km inicial')}${cp('fim', 'Km final')}</div>` + cp('frete', 'Frete desta viagem', { ph: 'R$', dica: 'Se ainda não sabe, deixe em branco e coloque depois.' }) + REC + cp('data', 'Data', { data: 1 });
   },
   comb: () => `<div class="duo">${cp('litros', 'Litros')}${cp('preco', 'Preço do litro', { ph: 'R$' })}</div>` + cp('valor', 'Valor total', { ph: 'R$', dica: 'Preencha dois dos três: o aplicativo calcula o outro.' }) + seg('pag', 'Como pagou?', [['av', 'À vista'], ['ct', 'Cartão']]) + cp('local', 'Posto ou cidade (se quiser)', { txt: 1 }) + cp('data', 'Data', { data: 1 }),
   desp: () => cp('valor', 'Quanto gastou?', { ph: 'R$' }) + cp('obs', 'Com o quê?', { txt: 1, ph: 'Ex.: almoço, troca de óleo' }) + seg('pag', 'Como pagou?', U.form?.velho?.pag === 'fat' ? [...AVCT, ['fat', 'FAT/DVD']] : AVCT) + tipos() + cp('data', 'Data', { data: 1 }),
@@ -272,22 +280,26 @@ function abreForm(tipo, x, guardado, ref) {
   const h = hoje(), at = C.qDe(h), i = C.qInfo(f.q);
   const v = x ? { ...x } : { data: f.q === at ? h : f.q < at ? i.fim : i.ini };
   if (!x) {
-    if (tipo === 'viagem') { v.ini = ultimoKm(v.data); f.iniAuto = true; }
+    if (tipo === 'viagem') { // ref.modo: 'fim' = chegada, 'sai' = corrigir a saída
+      const s = ref && emViagem(); if (ref && (!s || guardado && guardado.nid !== s.id)) { U.form = null; return; }
+      if (s) { Object.assign(v, { destino: s.destino, ini: s.ini, frete: s.frete }); f.nid = s.id; f.op.modo = ref.modo; f.temFrete = s.frete > 0; if (ref.modo === 'sai') f.velho = s; }
+      else { v.ini = ultimoKm(v.data); f.iniAuto = true; f.op.modo = f.q === at && !emViagem() && S.cfg.modo || 'fim'; } // abre na opção que ele usou da última vez
+    }
     if (tipo === 'resumo') v.ini = kmAntes(f.q);
     if (tipo === 'cfg') Object.assign(v, S.cfg);
     if (tipo === 'viagem' || tipo === 'frete') f.op.rec = 's';
     if (tipo === 'pagar') { f.parcela = C.aPagar([...S.conta.values()], lista(), h).find(p => p.c.id === ref.id && p.k === ref.k); if (!f.parcela) { U.form = null; return; } v.valor = f.parcela.c.valor; v.data = h; f.q = at; }
-    if (tipo === 'feito') { f.aviso = S.manut.get(ref.id); if (!f.aviso) { U.form = null; return; } v.km = ultimoKm('9999'); v.data = h; f.q = at; }
+    if (tipo === 'feito') { f.aviso = S.manut.get(ref.id); if (!f.aviso) { U.form = null; return; } v.km = kmAgora(); v.data = h; f.q = at; }
   }
   if (x && (tipo === 'viagem' || tipo === 'frete')) f.op.rec = x.rec === false ? 'n' : 's';
   if (tipo === 'conta') { f.op.cat = x?.cat; f.catMao = !!x; }
   if (tipo === 'comb') { f.op.pag = x?.pag; if (x) { v.preco = x.preco || x.valor / x.litros; f.auto.valor = true; } }
   if (tipo === 'desp') { f.op.pag = x?.pag; f.op.cat = x?.cat; f.catMao = !!x; }
   const d = $('#dlg'); d.classList.add('fm');
-  d.innerHTML = `<form novalidate><div class="dt"><h2 id="dlg-t" tabindex="-1" autofocus>${tipo === 'cfg' ? 'Nome e placa' : (x ? 'Editar: ' : '') + TIT[tipo]}</h2><button type="button" data-ac="sai" aria-label="Fechar sem salvar">${ic(IC.x)}</button></div>
+  d.innerHTML = `<form novalidate><div class="dt"><h2 id="dlg-t" tabindex="-1" autofocus>${tipo === 'cfg' ? 'Nome e placa' : ref?.modo === 'fim' ? 'Chegada' : (x || ref?.modo ? 'Editar: ' : '') + TIT[tipo]}</h2><button type="button" data-ac="sai" aria-label="Fechar sem salvar">${ic(IC.x)}</button></div>
     ${guardado?.em ? '<p class="volta">Você não terminou de salvar. Continue de onde parou.</p>' : ''}${FORM[tipo]()}
-    ${x && tipo !== 'cfg' ? `<button type="button" class="bt l neg" data-ac="apaga">${tipo === 'conta' ? 'Apagar esta conta' : tipo === 'manut' ? 'Apagar este aviso' : 'Apagar este lançamento'}</button>` : ''}
-    <div class="pe"><p class="viva" id="viva" aria-live="polite"></p><p class="erro" id="erro" role="alert" hidden></p><button class="bt p" id="f-salva">Salvar</button>
+    ${x && tipo !== 'cfg' ? `<button type="button" class="bt l neg" data-ac="apaga">${tipo === 'conta' ? 'Apagar esta conta' : tipo === 'manut' ? 'Apagar este aviso' : 'Apagar este lançamento'}</button>` : ref?.modo ? `<button type="button" class="bt l${ref.modo === 'sai' ? ' neg" data-ac="apagaSaida">Apagar esta viagem' : '" data-ac="outra">Lançar outra viagem'}</button>` : ''}
+    <i class="vao"></i><div class="pe"><p class="viva" id="viva" aria-live="polite"></p><p class="erro" id="erro" role="alert" hidden></p><button class="bt p" id="f-salva">Salvar</button>
       <div class="duv" id="duv" role="alert" hidden><p></p><div class="duo"><button type="button" class="bt" data-ac="corrige">Corrigir</button><button type="button" class="bt" data-ac="certo">Está certo, salvar</button></div></div></div></form>`;
   for (const c of d.querySelectorAll('input')) c.value = c.type === 'date' ? v[c.name] || '' : c.inputMode === 'text' ? v[c.name] || '' : poeNum(c.name, v[c.name]);
   rasc = guardado || null;
@@ -295,15 +307,23 @@ function abreForm(tipo, x, guardado, ref) {
     Object.assign(f, guardado.f, guardado.nid && { nid: guardado.nid }); for (const [k, y] of guardado.v) if (el(k)) el(k).value = y;
     if (guardado.em && iso(new Date(guardado.em)) !== h) f.dataMexida = true; // começou em outro dia: vale a data daquele dia
   }
+  if (tipo === 'viagem') { f.op.modo ||= 'fim'; f.opc = !x && !ref && !emViagem() && (f.q === at || f.op.modo === 'sai'); }
   marca(); viva();
   if (!d.open) d.showModal();
   d.scrollTop = 0;
   // No celular não abre o teclado sozinho: a tela pularia antes de ele ver o formulário.
-  if (!x && !guardado && !matchMedia('(pointer:coarse)').matches) el({ viagem: 'destino', resumo: 'destino', cfg: 'nome', manut: 'nome', conta: 'desc', comb: 'litros', feito: 'km', pagar: '' }[tipo] ?? 'valor')?.focus();
+  if (!x && !guardado && !matchMedia('(pointer:coarse)').matches) el({ viagem: ref?.modo === 'fim' ? 'fim' : 'destino', resumo: 'destino', cfg: 'nome', manut: 'nome', conta: 'desc', comb: 'litros', feito: 'km', pagar: '' }[tipo] ?? 'valor')?.focus();
 }
 function marca() {
   const f = U.form, g = $('#g-tipos'); $$('#dlg [data-op]').forEach(b => b.setAttribute('aria-pressed', f.op[b.dataset.op] === b.dataset.v));
   if (g) { const abre = !f.op.cat || !!f.lista; g.hidden = !abre; $('#b-tipos').hidden = abre; $('#b-tipos b').textContent = f.op.cat || ''; }
+  if (f.tipo === 'viagem') { // na saída some o que só se sabe na chegada; na chegada some o que já foi dito na saída
+    const sai = f.op.modo === 'sai', so = !!f.ref && !sai && !f.tudo, some = (id, s) => { el(id).closest('.cp').hidden = s; };
+    $('#g-modo').hidden = !f.opc; $('#g-modo small').textContent = sai ? 'Na chegada, é só colocar o km final.' : 'Lança a viagem inteira de uma vez.';
+    $('#b-tudo').hidden = !so; $('#b-tudo b').textContent = el('destino').value; $('#b-tudo small').textContent = `Saiu com ${n0(val('ini') || 0)} km${f.temFrete ? `, frete ${rs(val('frete') || 0)}` : ''}`;
+    $('#g-dest').hidden = so; some('ini', so); some('fim', sai); some('frete', so && f.temFrete); some('data', sai); $('#g-km').classList.toggle('um', so || sai);
+    $('#dlg label[for=f-destino]').textContent = sai ? 'Para onde vai?' : 'Para onde foi?';
+  }
 }
 function aVista() { // o campo tocado não pode ficar atrás do Salvar, que cresce quando mostra um aviso
   const d = $('#dlg'), c = document.activeElement; if (!d.contains(c) || !c.matches('input')) return;
@@ -311,19 +331,19 @@ function aVista() { // o campo tocado não pode ficar atrás do Salvar, que cres
   const fim = b.bottom - 14 - (pe && getComputedStyle(pe).position === 'sticky' ? pe.offsetHeight : 0);
   if (a.top < b.top + 44) d.scrollTop -= b.top + 44 - a.top; else if (a.bottom > fim + 2) d.scrollTop += a.bottom - fim;
 }
-function mostra(campo) { const c = el(campo); if (c) { c.focus(); aVista(); } else $(`#dlg [data-op="${campo}"]`)?.closest('.cp').scrollIntoView({ block: 'center' }); }
+function mostra(campo) { const c = el(campo); if (c && !c.offsetParent) AC.tudo(); if (c) { c.focus(); aVista(); } else $(`#dlg [data-op="${campo}"]`)?.closest('.cp').scrollIntoView({ block: 'center' }); }
 function erro(t, campo) {
   const e = $('#erro'); e.hidden = !t; e.textContent = t || ''; U.form.duv = null; $('#duv').hidden = true; $('#f-salva').hidden = false; $('#viva').hidden = !!t;
   if (t && campo) mostra(campo);
 }
 // Número fora do normal: pergunta uma vez, no lugar do botão Salvar.
 function estranho(x) {
-  const f = U.form, d = C.duvidas(x, { velho: f.velho, lanc: lista(), kmUlt: ultimoKm('9999') }).find(d => !f.certos.includes(d.t));
+  const f = U.form, d = C.duvidas(x, { velho: f.velho, lanc: lista(), kmUlt: x.t === 'saida' ? ultimoKm('9999') : kmAgora(), saindo: f.opc }).find(d => !f.certos.includes(d.t));
   if (!d) return false;
   erro(''); f.duv = { ...d, em: Date.now() }; $('#duv p').textContent = d.t; $('#duv').hidden = false; $('#f-salva').hidden = $('#viva').hidden = true; return true;
 }
 // A data que vai valer: sem mexer nela, o lançamento da quinzena de hoje sai com a data de hoje.
-const dataForm = () => { const f = U.form, h = hoje(); return !f.id && !f.dataMexida && (f.q === C.qDe(h) || f.ref) ? h : el('data')?.value; };
+const dataForm = () => { const f = U.form, h = hoje(); return !f.id && !f.dataMexida && (f.q === C.qDe(h) || f.ref && f.tipo !== 'viagem') ? h : el('data')?.value; };
 
 // ---------- rascunho ----------
 // O que está sendo digitado fica guardado a cada toque: se o celular fechar o aplicativo no meio, volta igual.
@@ -335,20 +355,21 @@ function leRasc() { try { const r = JSON.parse(localStorage.getItem(RASC)); retu
 function continua(r) {
   if (!r || U.form || S.erro) return; if (!S.pronto) return setTimeout(continua, 200, r);
   const x = r.id ? S[colDe(r.tipo)].get(r.id) : null;
-  if (r.id ? !x : ['lanc', 'conta', 'manut'].some(c => S[c].has(r.nid))) return esquece(); // foi apagado, ou já tinha salvado
-  const q = U.q; U.q = r.q; abreForm(r.tipo, x, r, r.ref); U.q = q; if (r.em) anota();
+  if (r.id ? !x : ['lanc', 'conta', 'manut'].some(c => S[c].has(r.nid)) || !r.ref && S.cfg.saida?.id === r.nid) return esquece(); // foi apagado, ou já tinha salvado
+  const q = U.q; U.q = r.q; try { abreForm(r.tipo, x, r, r.ref); } catch { U.form = null; } U.q = q;
+  if (!U.form) return esquece(); if (r.em) anota();
 }
 
 function viva() {
   const f = U.form, t = $('#viva'); if (!f || !t) return; let s = '';
-  const dt = !f.id && dataForm(); $('#f-salva').textContent = dt && dt !== hoje() ? `Salvar em ${comAno(ddmm(dt), dt)}` : 'Salvar';
+  const dt = !f.id && dataForm(); $('#f-salva').textContent = f.op.modo === 'sai' ? 'Salvar saída' : dt && dt !== hoje() ? `Salvar em ${comAno(ddmm(dt), dt)}` : 'Salvar';
   const gr = $('#g-rec'), gp = $('#g-pag');
-  if (gr) gr.hidden = !(val(f.tipo === 'frete' ? 'valor' : 'frete') > 0);
+  if (gr) gr.hidden = f.op.modo === 'sai' || !(val(f.tipo === 'frete' ? 'valor' : 'frete') > 0);
   if (gp) gp.hidden = !(val('valor') > 0);
   if (f.tipo === 'conta') { const v = val('valor'), n = val('n') || 1, d = el('venc').value; if (v && n > 1 && n <= 120) s = `${n} × ${rs(v)} = ${rs(v * n)}.` + (d ? ` A última vence em ${C.maisMeses(d, n - 1).split('-').reverse().join('/')}.` : ''); }
-  if (f.tipo === 'manut') { const c = val('cada'), u = val('ultimo'); if (c && u != null) { const r = C.manut({ cada: c, ultimo: u }, ultimoKm('9999')); s = `A próxima é com ${n0(u + c)} km` + (r.falta > 0 ? `: faltam ${n0(r.falta)} km.` : ': já passou.'); } }
+  if (f.tipo === 'manut') { const c = val('cada'), u = val('ultimo'); if (c && u != null) { const r = C.manut({ cada: c, ultimo: u }, kmAgora()); s = `A próxima é com ${n0(u + c)} km` + (r.falta > 0 ? `: faltam ${n0(r.falta)} km.` : ': já passou.'); } }
   if (f.tipo === 'viagem' || f.tipo === 'resumo') {
-    const a = val('ini'), b = val('fim');
+    const a = val('ini'), b = f.op.modo === 'sai' ? null : val('fim');
     if (a && b) s = b > a ? `${n0(b - a)} km rodados.` : 'O km final está menor que o inicial.';
     if (f.tipo === 'resumo') { const x = lerResumo(), o = C.calc([x]); if (o.litros && o.km) s += ` Média ${nd(o.media, 2)} km/l.`; if (o.total || o.frete) s += ` Despesa total ${rs(o.total)}. Resultado ${rs(o.resultado)}.`; }
   }
@@ -372,7 +393,7 @@ $('#dlg').addEventListener('input', e => {
   viva(); anota();
 });
 $('#dlg').addEventListener('change', e => { const k = e.target.name, n = INT.includes(k) || e.target.inputMode === 'text' || e.target.type === 'date' ? null : val(k); if (n != null) e.target.value = poeNum(k, n); if (rasc) anota(); });
-$('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); const c = $$('#dlg input'); const p = c[c.indexOf(e.target) + 1]; p && p.type !== 'date' ? p.focus() : e.target.blur(); } });
+$('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); const c = $$('#dlg input').filter(i => i.offsetParent), p = c[c.indexOf(e.target) + 1]; p && p.type !== 'date' ? p.focus() : e.target.blur(); } });
 $('#dlg').addEventListener('close', () => {
   const f = U.form, r = rasc; U.form = null; if (!f || f.ok) return;
   esquece(); if (r) toast('Fechou sem salvar.', 'Voltar', () => continua(r));
@@ -412,6 +433,13 @@ async function salva() {
     const { id: idm, ...m } = aviso; if (await poe('manut', idm, { ...m, ultimo: km })) toast(`Anotado. A próxima é com ${n0(km + m.cada)} km.`);
     return;
   }
+  if (f.op.modo === 'sai') { // só a saída: guarda e espera a chegada
+    const destino = el('destino').value.trim(), ini = val('ini'), fr = val('frete'), v = emViagem();
+    if (!destino) return erro('Escreva o destino.', 'destino'); if (!(ini > 0)) return erro('Coloque o km inicial.', 'ini');
+    if (v && v.id !== id) return erro(`Já tem uma viagem em andamento, para ${v.destino}. Feche aqui e toque em Cheguei.`);
+    const s = { id, destino, ini, em: f.velho?.em || Date.now(), ...(fr > 0 ? { frete: C.r2(fr) } : {}) }; if (estranho({ t: 'saida', ...s })) return;
+    fecha(); if (await poe('cfg', 'geral', { ...S.cfg, saida: s, modo: 'sai' })) toast(f.ref ? 'Salvo.' : 'Boa viagem! Quando chegar, toque em Cheguei.'); return;
+  }
   let x;
   if (f.tipo === 'resumo') {
     x = lerResumo();
@@ -426,7 +454,7 @@ async function salva() {
       const a = n('ini'), b = n('fim');
       if (b && !a) return erro('Falta o km inicial.', 'ini');
       if (b && b <= a) return erro('O km final precisa ser maior que o inicial.', 'fim');
-      if (!b && !n('frete')) return erro('Coloque o km final.', 'fim');
+      if (!b && (f.ref || !n('frete'))) return erro('Coloque o km final.' + (f.opc ? ' Se ainda não chegou, escolha "Estou saindo".' : ''), 'fim');
       if (a && b) { x.ini = a; x.fim = b; } if (n('frete')) x.frete = C.r2(n('frete'));
     }
     if (f.tipo === 'comb') {
@@ -448,7 +476,8 @@ async function salva() {
   x.em = f.velho?.em || Date.now(); fecha();
   // A tela não muda de quinzena sozinha: o próximo lançamento iria para a errada.
   const longe = q !== U.q && q !== (f.velho && C.qDe(f.velho.data)), onde = `Salvo na quinzena de ${comAno(C.qInfo(q).periodo, q)}.`;
-  if (await poe('lanc', id, x)) longe ? toast(onde, 'Ver', () => vai('lancar', q)) : toast(f.velho || q === C.qDe(hoje()) ? 'Salvo.' : onde);
+  if (!await poe('lanc', id, x)) return; longe ? toast(onde, 'Ver', () => vai('lancar', q)) : toast(f.velho || q === C.qDe(hoje()) ? 'Salvo.' : onde);
+  if (f.opc && S.cfg.modo) { const { modo, ...c } = S.cfg; grava('cfg', 'geral', c); } // a próxima viagem abre em "Já cheguei"
 }
 
 // ---------- arquivos ----------
@@ -467,6 +496,7 @@ const TIPOS = ['viagem', 'comb', 'desp', 'frete', 'resumo'], NUMS = ['ini', 'fim
 const DATA = /^20\d\d-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/, ID = /^[\w-]{1,60}$/;
 const limpaConta = c => c && ID.test(c.id) && typeof c.desc === 'string' && c.valor > 0 && DATA.test(c.venc) ? [c.id, { desc: c.desc.slice(0, 200), valor: Number(c.valor), n: Math.min(120, Math.max(1, Math.round(c.n) || 1)), venc: c.venc, cat: C.CATS.includes(c.cat) ? c.cat : 'Outros', em: Number(c.em) || Date.now() }] : null;
 const limpaManut = m => m && ID.test(m.id) && typeof m.nome === 'string' && m.cada > 0 && m.ultimo >= 0 ? [m.id, { nome: m.nome.slice(0, 200), cada: Number(m.cada), ultimo: Number(m.ultimo), em: Number(m.em) || Date.now() }] : null;
+const limpaSaida = s => s && ID.test(s.id) && typeof s.destino === 'string' && s.ini > 0 ? { id: s.id, destino: s.destino.slice(0, 200), ini: Number(s.ini), em: Number(s.em) || Date.now(), ...(s.frete > 0 ? { frete: Number(s.frete) } : {}) } : null;
 function limpa(x) { // aceita só o que o aplicativo conhece
   if (!x || !TIPOS.includes(x.t) || !/^20\d\d-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(x.data) || !/^[\w-]{1,60}$/.test(x.id)) return null;
   const o = { t: x.t, data: x.data }; for (const k of NUMS) if (Number.isFinite(x[k])) o[k] = x[k];
@@ -481,8 +511,9 @@ $('#arq').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); if (d.app !== CHAVE) throw 0;
-    trazer = { l: d.lanc.map(limpa).filter(Boolean), c: (d.conta || []).map(limpaConta).filter(Boolean), m: (d.manut || []).map(limpaManut).filter(Boolean), q: Object.entries(d.quinz || {}).filter(([k, v]) => /^20\d\d-\d\d-[12]$/.test(k) && v?.fechada), cfg: d.cfg };
-    pergunta('Trazer cópia de segurança', `O arquivo tem ${trazer.l.length} lançamentos${trazer.c.length ? `, ${trazer.c.length} ${trazer.c.length === 1 ? 'conta' : 'contas'}` : ''}${trazer.m.length ? `, ${trazer.m.length} ${trazer.m.length === 1 ? 'aviso' : 'avisos'} de manutenção` : ''}. Eles entram junto com os que já estão aqui; os repetidos são trocados pelos do arquivo.`, 'Trazer', 'trazJa');
+    trazer = { l: d.lanc.map(limpa).filter(Boolean), c: (d.conta || []).map(limpaConta).filter(Boolean), m: (d.manut || []).map(limpaManut).filter(Boolean), q: Object.entries(d.quinz || {}).filter(([k, v]) => /^20\d\d-\d\d-[12]$/.test(k) && v?.fechada), cfg: d.cfg, s: limpaSaida(d.cfg?.saida) };
+    if (trazer.l.some(([id]) => id === trazer.s?.id)) trazer.s = null; // no arquivo ela já tinha chegado
+    pergunta('Trazer cópia de segurança', `O arquivo tem ${trazer.l.length} lançamentos${trazer.c.length ? `, ${trazer.c.length} ${trazer.c.length === 1 ? 'conta' : 'contas'}` : ''}${trazer.m.length ? `, ${trazer.m.length} ${trazer.m.length === 1 ? 'aviso' : 'avisos'} de manutenção` : ''}${trazer.s ? ', 1 viagem em andamento' : ''}. Eles entram junto com os que já estão aqui; os repetidos são trocados pelos do arquivo.`, 'Trazer', 'trazJa');
   } catch { toast('Esse arquivo não é uma cópia do Truckerson.'); }
 });
 function folha(t, h, x = true) {
@@ -490,6 +521,8 @@ function folha(t, h, x = true) {
   d.innerHTML = `<div class="cx"><div class="dt"><h2 id="dlg-t" tabindex="-1" autofocus>${esc(t)}</h2>${x ? `<button type="button" data-ac="sai" aria-label="Fechar">${ic(IC.x)}</button>` : ''}</div>${h}</div>`;
   if (!d.open) d.showModal(); d.scrollTop = 0;
 }
+// Do arquivo, só entra o que falta neste celular.
+const maisCfg = t => ({ ...(!S.cfg.nome && !S.cfg.placa && (t.cfg?.nome || t.cfg?.placa) ? { nome: String(t.cfg.nome || ''), placa: String(t.cfg.placa || '') } : {}), ...(t.s && !emViagem() && !S.lanc.has(t.s.id) ? { saida: t.s } : {}) });
 const pergunta = (t, p, b, ac) => folha(t, `<p style="margin-top:12px">${esc(p)}</p><div class="bts"><button class="bt p" data-ac="${ac}">${esc(b)}</button><button class="bt" data-ac="sai">Cancelar</button></div>`, false);
 
 // ---------- instalar ----------
@@ -505,7 +538,14 @@ const AC = {
   certo() { const f = U.form; if (!f?.duv || Date.now() - f.duv.em < 600) return; f.certos.push(f.duv.t); salva(); }, // toque duplo em Salvar não responde a pergunta
   corrige() { const d = U.form?.duv; if (!d || Date.now() - d.em < 600) return; erro(''); mostra(d.campo); },
   tipos() { U.form.lista = true; marca(); },
-  async apaga() { const { id, velho, tipo } = U.form, col = colDe(tipo); U.form.ok = true; esquece(); $('#dlg').close(); if (velho.data && fechada(C.qDe(velho.data))) return; const { id: _, ...v } = velho; if (await grava(col, id, null)) toast('Apagado.', 'Desfazer', () => grava(col, id, v)); },
+  chegou() { abreForm('viagem', null, null, { modo: 'fim' }); },
+  saida() { abreForm('viagem', null, null, { modo: 'sai' }); },
+  tudo() { U.form.tudo = true; marca(); },
+  outra() { esquece(); abreForm('viagem'); },
+  async apagaSaida() { const { saida, ...c } = S.cfg; U.form.ok = true; esquece(); $('#dlg').close(); if (await grava('cfg', 'geral', c)) toast('Apagado.', 'Desfazer', () => grava('cfg', 'geral', { ...S.cfg, saida })); },
+  async apaga() { const { id, velho, tipo } = U.form, col = colDe(tipo); U.form.ok = true; esquece(); $('#dlg').close(); if (velho.data && fechada(C.qDe(velho.data))) return; const { id: _, ...v } = velho;
+    if (S.cfg.saida?.id === id) { const { saida, ...c } = S.cfg; S.cfg = c; if (!loja.local) loja.poe('cfg', 'geral', c).catch(() => {}); } // senão a viagem apagada voltaria como "em viagem"
+    if (await grava(col, id, null)) toast('Apagado.', 'Desfazer', () => grava(col, id, v)); },
   async recebe(b) { const x = S.lanc.get(b.dataset.recebe); if (!x) return; const { id, ...v } = x; if (await grava('lanc', id, { ...v, rec: hoje() })) toast('Frete recebido.', 'Desfazer', () => grava('lanc', id, v)); },
   fecha() {
     const av = pontos(U.q);
@@ -537,7 +577,7 @@ const AC = {
       const volta = () => { cols.forEach((c, i) => { S[c] = antes[i]; }); S.cfg = cfg; };
       for (const [id, x] of t.l) S.lanc.set(id, { ...x, id }); for (const [id, c] of t.c) S.conta.set(id, { ...c, id }); for (const [id, m] of t.m) S.manut.set(id, { ...m, id });
       for (const [q, v] of t.q) S.quinz.set(q, { fechada: true, em: Number(v.em) || Date.now() });
-      S.cfg = { ...cfg, ...(!cfg.nome && !cfg.placa && (t.cfg?.nome || t.cfg?.placa) ? { nome: String(t.cfg.nome || ''), placa: String(t.cfg.placa || '') } : {}), copia: Date.now() };
+      S.cfg = { ...cfg, ...maisCfg(t), copia: Date.now() };
       try { await loja.poe(); } catch { volta(); desenha(); return toast('Não deu para trazer: o celular está sem espaço. Nada mudou.'); }
       desenha(); return toast(`${t.l.length} lançamentos trazidos.`, 'Desfazer', async () => { volta(); await loja.poe(); desenha(); toast('Desfeito.'); });
     }
@@ -545,7 +585,7 @@ const AC = {
     for (const [id, c] of t.c) await grava('conta', id, c);
     for (const [id, m] of t.m) await grava('manut', id, m);
     for (const [q, v] of t.q) await grava('quinz', q, { fechada: true, em: Number(v.em) || Date.now() });
-    if (t.cfg && !S.cfg.nome && !S.cfg.placa && (t.cfg.nome || t.cfg.placa)) await grava('cfg', 'geral', { nome: String(t.cfg.nome || ''), placa: String(t.cfg.placa || '') });
+    const m = maisCfg(t); if (Object.keys(m).length) await grava('cfg', 'geral', { ...S.cfg, ...m });
     toast(`${n} lançamentos trazidos.`);
   },
   cfg() { abreForm('cfg'); },
@@ -579,15 +619,15 @@ document.addEventListener('click', e => {
   else if (d.lan !== undefined) vai('lancar', U.q);
   else if (d.ir) vai('fechamento', d.ir);
   else if (d.anoVer) { U.ano = +d.anoVer; desenha(); }
-  else if (d.novo) { if (S.pronto) abreForm(d.novo); }
+  else if (d.novo) { if (S.pronto) d.novo === 'viagem' && U.q === C.qDe(hoje()) && emViagem() ? AC.chegou() : abreForm(d.novo); }
   else if (d.edita) { const x = S.lanc.get(d.edita); if (x) fechada(C.qDe(x.data)) ? toast('Quinzena fechada. Reabra para mexer.', 'Reabrir', () => AC.reabre(null, C.qDe(x.data))) : abreForm(x.t, x); }
   else if (d.recebe) AC.recebe(b);
   else if (d.paga) abreForm('pagar', null, null, { id: d.paga, k: +d.k });
   else if (d.feito) abreForm('feito', null, null, { id: d.feito });
   else if (d.conta) { const x = S.conta.get(d.conta); if (x) abreForm('conta', x); }
   else if (d.manut) { const x = S.manut.get(d.manut); if (x) abreForm('manut', x); }
-  else if (d.op) { U.form.op[d.op] = d.v; if (d.op === 'cat') { U.form.catMao = true; U.form.lista = false; } marca(); viva(); erro(''); anota(); }
-  else if (d.dest) { el(d.campo || 'destino').value = d.dest; (d.campo ? el('cada') : el('fim').value ? el('frete') : el('fim')).focus(); erro(''); anota(); }
+  else if (d.op) { U.form.op[d.op] = d.v; if (d.op === 'cat') { U.form.catMao = true; U.form.lista = false; } marca(); viva(); erro(''); if (d.op !== 'modo' || rasc) anota(); }
+  else if (d.dest) { el(d.campo || 'destino').value = d.dest; el(d.campo ? 'cada' : U.form.op.modo === 'sai' ? (val('ini') ? 'frete' : 'ini') : val('fim') ? 'frete' : 'fim').focus(); erro(''); anota(); }
   else if (d.ac) AC[d.ac]?.(b);
 });
 addEventListener('resize', topo);
@@ -615,7 +655,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- início ----------
-const foto = () => ({ aba: U.aba, q: U.q, ano: U.ano, form: U.form && { tipo: U.form.tipo, id: U.form.id, nid: U.form.nid, ref: U.form.ref, q: U.form.q, f: { op: U.form.op, auto: U.form.auto, catMao: U.form.catMao, iniAuto: U.form.iniAuto, dataMexida: U.form.dataMexida }, v: $$('#dlg input').map(i => [i.name, i.value]) } });
+const foto = () => ({ aba: U.aba, q: U.q, ano: U.ano, form: U.form && { tipo: U.form.tipo, id: U.form.id, nid: U.form.nid, ref: U.form.ref, q: U.form.q, f: { op: U.form.op, auto: U.form.auto, catMao: U.form.catMao, iniAuto: U.form.iniAuto, dataMexida: U.form.dataMexida, tudo: U.form.tudo }, v: $$('#dlg input').map(i => [i.name, i.value]) } });
 async function inicia(d) {
   if (d?.q) Object.assign(U, { aba: d.aba, q: d.q, ano: d.ano });
   desenha();

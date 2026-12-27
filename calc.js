@@ -118,8 +118,9 @@
 
   // Número que quase nunca é verdade: devolve as perguntas a fazer antes de salvar, cada uma com o campo a corrigir.
   // velho = como estava antes de editar: o que não mudou não pergunta de novo. kmUlt = último km lançado.
+  // saindo = a tela oferece "Estou saindo". t 'saida' = viagem que ainda não chegou.
   // Os limites são folgados de propósito: pergunta demais ensina a apertar "está certo" sem ler.
-  function duvidas(x, { velho, lanc = [], kmUlt } = {}) {
+  function duvidas(x, { velho, lanc = [], kmUlt, saindo } = {}) {
     const l = [], p = (campo, t) => l.push({ campo, t }), dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
     const mudou = (...k) => !velho || k.some(c => velho[c] !== x[c]), outros = lanc.filter(y => y.id !== velho?.id);
     const daQ = x.data ? outros.filter(y => qDe(y.data) === qDe(x.data)) : [], km = x.fim > x.ini ? x.fim - x.ini : 0, mKm = km && mudou('ini', 'fim');
@@ -128,14 +129,16 @@
       if (r) p('fim', `Já tem uma viagem com esse mesmo km: ${r.destino}, dia ${dm(r.data)}. Esta é outra?`);
       else if (km > 4000) p('fim', `Rodou ${n0(km)} km nesta viagem? Confira o km.`);
     }
+    if (x.t === 'viagem' && !x.fim && !velho) p('fim', 'Sem o km final, esta viagem fica sem os km rodados. ' + (saindo ? 'Se ainda não chegou, escolha "Estou saindo".' : 'Salvar assim?'));
+    if (x.t === 'saida' && kmUlt && mudou('ini') && (x.ini < kmUlt || x.ini > kmUlt + 5000)) p('ini', `O último km lançado é ${n0(kmUlt)}. Saiu com ${n0(x.ini)}?`);
     if (x.t === 'resumo') {
       if (mKm && km > 12000) p('fim', `Rodou ${n0(km)} km na quinzena? Confira o km.`);
       if (!velho && daQ.length) p('ini', `Esta quinzena já tem ${daQ.length} ${daQ.length === 1 ? 'lançamento' : 'lançamentos'}, e os totais vão somar junto. É isso mesmo?`);
     }
-    const f = x.t === 'viagem' || x.t === 'frete' ? valFrete(x) || 0 : 0, cf = x.t === 'frete' ? 'valor' : 'frete', novo = !velho || valFrete(velho) !== f;
+    const f = ['viagem', 'saida', 'frete'].includes(x.t) ? valFrete(x) || 0 : 0, cf = x.t === 'frete' ? 'valor' : 'frete', novo = !velho || valFrete(velho) !== f;
     if (f && novo && (f < 100 || f > 60000)) p(cf, `O frete é de ${rs(f)} mesmo?`);
     else if (f && km >= 100 && (novo || mKm) && (f / km > 25 || f / km < .5)) p(cf, `O frete deu ${rs(f / km)} por km. Confira o valor e o km.`);
-    if (f && (novo || qDe(velho.data) !== qDe(x.data))) { // o mesmo dinheiro na viagem e separado conta em dobro
+    if (f && x.data && (novo || qDe(velho.data) !== qDe(x.data))) { // o mesmo dinheiro na viagem e separado conta em dobro
       const V = daQ.filter(y => y.t === 'viagem' && y.frete > 0), s = daQ.find(y => y.t === 'frete' && y.valor === f), v = V.find(y => y.frete === f);
       if (x.t === 'viagem') { if (s) p(cf, `Já tem um frete de ${rs(f)} lançado separado, dia ${dm(s.data)}. Este é outro?`); }
       else if (v) p(cf, `A viagem de ${v.destino}, dia ${dm(v.data)}, já tem um frete de ${rs(f)}. Este é outro?`);
@@ -158,16 +161,17 @@
     return l;
   }
 
-  // O que vale conferir antes de fechar. mediaHist = km/l das outras quinzenas.
-  function confere(o, kmAntes, mediaHist) {
+  // O que vale conferir antes de fechar. mediaHist = km/l das outras quinzenas. v = viagem em andamento: explica sozinha o frete, o km e a média que faltam.
+  function confere(o, kmAntes, mediaHist, v) {
     const a = [];
     if (!o.n) return a;
-    if (!o.temFrete) a.push('Falta lançar o frete desta quinzena.');
-    else if (o.semFrete && !o.freteAvulso) a.push(o.semFrete === 1 ? 'Tem 1 viagem sem frete.' : `Tem ${o.semFrete} viagens sem frete.`);
+    if (v) a.push(`A viagem para ${v.destino} ainda está em andamento. Ela entra na conta quando tocar em Cheguei.`);
+    if (!o.temFrete && !v?.frete) a.push('Falta lançar o frete desta quinzena.');
+    if (o.temFrete && o.semFrete && !o.freteAvulso) a.push(o.semFrete === 1 ? 'Tem 1 viagem sem frete.' : `Tem ${o.semFrete} viagens sem frete.`);
     if (o.km && !o.litros) a.push('Tem quilômetro rodado, mas nenhum abastecimento.');
-    if (o.litros && !o.km) a.push('Tem abastecimento, mas nenhum quilômetro rodado.');
+    if (o.litros && !o.km && !v) a.push('Tem abastecimento, mas nenhum quilômetro rodado.');
     if (kmAntes && o.kmIni && kmAntes !== o.kmIni) a.push(`O km inicial (${n0(o.kmIni)}) é diferente do último km da quinzena anterior (${n0(kmAntes)}).`);
-    if (o.media && mediaHist && Math.abs(o.media / mediaHist - 1) > .15) a.push(`A média deu ${nd(o.media, 2)} km/l e o normal é ${nd(mediaHist, 2)}. Confira os litros e o km.`);
+    if (o.media && mediaHist && !v && Math.abs(o.media / mediaHist - 1) > .15) a.push(`A média deu ${nd(o.media, 2)} km/l e o normal é ${nd(mediaHist, 2)}. Confira os litros e o km.`);
     if (o.temResumo && o.comb && Math.abs(o.comb - o.combPago) > 5) a.push(`O diesel dá ${rs(o.comb)} (litros × preço), mas o que foi pago soma ${rs(o.combPago)}: diferença de ${rs(Math.abs(o.combPago - o.comb))}.`);
     if (o.temFrete && o.total > 0 && Math.abs(o.frete - o.total) < .01) a.push('O frete está exatamente igual à despesa total. Confira se esse é o valor recebido.');
     return a;
